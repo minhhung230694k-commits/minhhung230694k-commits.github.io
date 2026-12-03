@@ -171,6 +171,7 @@ input[type=range]{width:100%;height:30px;accent-color:var(--acc)}
   <div id="toast" role="status"></div>
   <div id="welcome">
     <div class="w shadow">
+      <div class="eb" style="margin-bottom:6px">GV hướng dẫn: cô Hoàng Thị Dung · Trường TH&amp;THCS Sùng Đô</div>
       <h2>Chào mừng em vào lớp học 3D</h2>
       <p style="margin:0;color:var(--mute)">Trong lớp có 7 bục mô hình, mỗi bục là một hằng đẳng thức đáng nhớ. Tới bục nào, cô giáo ảo sẽ đọc giảng từng bước, khối 3D tách ra theo lời giảng. Nghe xong, trả lời câu hỏi để chinh phục trạm.</p>
       <ul id="wl"></ul>
@@ -389,8 +390,8 @@ function decorate(){
   const ck=new THREE.Mesh(new THREE.CircleGeometry(0.42,40),new THREE.MeshBasicMaterial({map:clockTex,transparent:true}));ck.position.set(6.6,3.9,-12.9);scene.add(ck);
   drawClock();setInterval(drawClock,30000);
   // Phấn và khay bảng
-  box(9,0.06,0.16,0x8a5a32,0,2.94,-12.84);
-  for(const [cx,c] of [[-3,0xffffff],[-2.8,0xf6d365],[-2.6,0xff9a8a]])box(0.12,0.03,0.03,c,cx,2.99,-12.82);
+  box(9,0.06,0.16,0x8a5a32,0,2.56,-12.84);
+  for(const [cx,c] of [[-3,0xffffff],[-2.8,0xf6d365],[-2.6,0xff9a8a]])box(0.12,0.03,0.03,c,cx,2.61,-12.82);
 }
 
 function fitText(x,txt,max,size,weight){let s=size;do{x.font=`${weight} ${s}px "Be Vietnam Pro",sans-serif`;if(x.measureText(txt).width<=max)break;s-=3}while(s>24);return s}
@@ -415,6 +416,8 @@ function drawMainBoard(){
   chalkBg(x,W,c.height);x.textAlign='center';x.textBaseline='alphabetic';
   x.fillStyle='#f6d365';x.font='800 54px "Be Vietnam Pro",sans-serif';x.fillText('LỚP HỌC 3D · TOÁN 8',W/2,92);
   x.fillStyle='#ffffff';x.font='800 120px "Be Vietnam Pro",sans-serif';x.fillText('7 hằng đẳng thức đáng nhớ',W/2,230);
+  x.strokeStyle='rgba(255,255,255,.35)';x.lineWidth=3;x.beginPath();x.moveTo(W*0.2,372);x.lineTo(W*0.8,372);x.stroke();
+  x.fillStyle='#f6d365';x.font='700 50px "Be Vietnam Pro",sans-serif';x.fillText('GV hướng dẫn: cô Hoàng Thị Dung · Trường TH&THCS Sùng Đô',W/2,440);
   const n=done.size;
   x.fillStyle=n===7?'#7ee0d6':'#d8e6dc';x.font='600 56px "Be Vietnam Pro",sans-serif';
   x.fillText(n===7?'🎉 Đã chinh phục đủ 7 trạm. Giỏi lắm!':`Đã chinh phục ${n}/7 trạm · Đi một vòng quanh lớp nhé!`,W/2,330);
@@ -451,10 +454,10 @@ function initScene(){
   }
   box(1.6,2.6,0.06,0xb07a4a,-9,1.3,11.97);box(0.12,0.12,0.1,0xe0c070,-8.4,1.3,11.9);
 
-  const mc=document.createElement('canvas');mc.width=2048;mc.height=400;
+  const mc=document.createElement('canvas');mc.width=2048;mc.height=480;
   const mt=new THREE.CanvasTexture(mc);mt.anisotropy=4;
-  box(9.4,2.0,0.1,0x8a5a32,0,3.9,-12.95);
-  const mb=new THREE.Mesh(new THREE.PlaneGeometry(9,1.76),new THREE.MeshBasicMaterial({map:mt}));mb.position.set(0,3.9,-12.88);scene.add(mb);
+  box(9.4,2.35,0.1,0x8a5a32,0,3.75,-12.95);
+  const mb=new THREE.Mesh(new THREE.PlaneGeometry(9,2.11),new THREE.MeshBasicMaterial({map:mt}));mb.position.set(0,3.75,-12.88);scene.add(mb);
   mainBoard={c:mc,t:mt};
 
   CAST=true;
