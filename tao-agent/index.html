@@ -1,0 +1,7 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tải Tạo Agent</title>
+<style>body{margin:0;background:#f3f5f1;color:#1d2a24;font:17px/1.6 "Segoe UI",system-ui,sans-serif}main{max-width:640px;margin:0 auto;padding:48px 20px}h1{font-size:32px;margin:0 0 8px}a.tai{display:inline-block;background:#17603f;color:#fff;font-weight:600;padding:12px 22px;border-radius:8px;text-decoration:none;margin:16px 0}a.tai:focus-visible{outline:3px solid #e0a21b;outline-offset:2px}.phu{color:#5b6a62;font-size:15px}</style></head>
+<body><main><h1>Tạo Agent</h1><p>Gõ yêu cầu bằng tiếng Việt, app viết ra một agent mới, tự kiểm tra và tự sửa lỗi.</p>
+<a class="tai" href="TaoAgent.html" download="TaoAgent.html">Tải TaoAgent.html</a><p class="phu" id="ban"></p>
+<ol><li>Tải file về, bấm đúp để mở bằng Chrome hoặc Edge trên máy tính.</li><li>Lấy API key Gemini của chính bạn tại <a href="https://aistudio.google.com/apikey">aistudio.google.com/apikey</a>, dán vào app và bấm Lưu key.</li><li>Khi có bản mới, app hiện nút Cập nhật ngay. Key và agent đã tạo vẫn được giữ.</li></ol></main>
+<script>fetch('phien-ban.json?t='+Date.now()).then(r=>r.json()).then(j=>document.getElementById('ban').textContent='Phiên bản '+j.ban+' ('+j.ngay+'): '+j.moi).catch(()=>{})</script></body></html>
