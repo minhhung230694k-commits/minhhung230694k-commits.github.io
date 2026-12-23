@@ -20,6 +20,7 @@ button{cursor:pointer;background:#e4eee8;font-weight:600}.to{background:#ffd23f;
 <img id="xem" alt="Ảnh sẽ gửi" hidden><button class="to" id="di">Gửi lên tivi</button><p id="tt" role="status"></p>
 <div class="hai"><button id="chon">Chọn ảnh</button><button id="tat" class="phu">Tắt trên tivi</button></div><button id="bo" class="phu" hidden>Bỏ ảnh</button>
 <div class="hai"><button id="khoa">Khóa tivi</button><button id="mokhoa" class="phu">Mở khóa tivi</button></div><p id="pin" style="margin:0;font-size:15px"></p>
+<div class="hai"><button id="goi">Gọi video vào lớp</button><button id="ketthuc" class="phu">Kết thúc gọi</button></div>
 <button id="ghi">Ghi âm giọng nói</button><audio id="nge" controls hidden style="width:100%"></audio><button id="boghi" class="phu" hidden>Bỏ ghi âm</button><input type="file" id="tep" accept="image/*" hidden>
 <label>Kiểu<select id="kieu"><option value="thuong">Thường (nền xanh)<option value="khen">Khen (nền vàng)<option value="khan">Khẩn (nền đỏ)</select></label>
 <label>Đọc chữ hoặc phát giọng nói mấy lần<select id="doc"><option value="0">Không đọc<option value="1">1 lần<option value="2" selected>2 lần<option value="3">3 lần</select></label>
@@ -43,7 +44,7 @@ async function gui(nut,m,kem,xong){nut.disabled=true;$('tt').textContent='Đang 
     da=true;xong&&xong();$('tt').textContent='Đã gửi, đang chờ tivi trả lời…';
     let kq='Đã gửi nhưng tivi chưa trả lời. Tivi có thể đang tắt hoặc mất mạng.';
     cho:for(let i=0;i<6;i++){await ngu(2500);const a=await(await fetch(MC+kenh.de+'r/json?poll=1&since=2m')).text();
-      for(const d of a.split('\n'))try{const x=await giai(JSON.parse(d).message);if(x.dap===m.luc){kq=x.ok?({tat:'Đã tắt trên tivi.',khoa:'Tivi đã khóa.',mokhoa:'Tivi đã mở khóa.'}[m.lenh]||'Tivi đã hiện lời nhắc.'):'Tivi nhận được nhưng chưa có quyền hiện đè.';break cho}}catch(e){}}
+      for(const d of a.split('\n'))try{const x=await giai(JSON.parse(d).message);if(x.dap===m.luc){kq=x.ok?({tat:'Đã tắt trên tivi.',khoa:'Tivi đã khóa.',mokhoa:'Tivi đã mở khóa.',ketthuc:'Tivi đã về màn hình chính.',goi:'Tivi đã mở TrueConf. Mở TrueConf trên điện thoại và gọi tài khoản tivi, khoảng 15 giây tivi tự nghe máy.'}[m.lenh]||'Tivi đã hiện lời nhắc.'):(x.loi||'Tivi nhận được nhưng chưa có quyền hiện đè.');break cho}}catch(e){}}
     $('tt').textContent=kq
   }catch(e){$('tt').textContent=da?'Đã gửi, nhưng không kiểm tra được tivi đã hiện chưa.':'Chưa gửi được: '+(e.message||'lỗi mạng')}
   nut.disabled=false}
@@ -70,6 +71,8 @@ let pin=lay('pin','');if(!/^\d{4}$/.test(pin)){pin=String(crypto.getRandomValues
 $('pin').textContent='Khóa tivi: chữ đang gõ sẽ hiện trên màn hình khóa. Mở khóa tại lớp: bấm '+pin+' trên điều khiển tivi.';
 $('khoa').onclick=()=>gui($('khoa'),{lenh:'khoa',chu:$('chu').value.trim(),pin});
 $('mokhoa').onclick=()=>gui($('mokhoa'),{lenh:'mokhoa'});
+$('goi').onclick=()=>gui($('goi'),{lenh:'goi'});
+$('ketthuc').onclick=()=>gui($('ketthuc'),{lenh:'ketthuc'});
 $('chon').onclick=()=>$('tep').click();$('bo').onclick=boAnh;
 $('tep').onchange=async()=>{const f=$('tep').files[0];$('tep').value='';if(!f)return;try{const u=URL.createObjectURL(f),i=new Image();i.src=u;await i.decode();const s=Math.min(1,1600/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.round(i.width*s);c.height=Math.round(i.height*s);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.8));anh=new Uint8Array(await b.arrayBuffer());boGiong();$('xem').src=URL.createObjectURL(b);$('xem').hidden=$('bo').hidden=false}catch(e){$('tt').textContent='Không đọc được ảnh này.'}};
 function veCau(){$('ds').replaceChildren(...cau.map((c,i)=>{const d=document.createElement('div'),a=document.createElement('button'),x=document.createElement('button');d.className='cau';a.textContent=c;x.textContent='Xoá';x.setAttribute('aria-label','Xoá câu: '+c);a.onclick=()=>{$('chu').value=c;scrollTo({top:0,behavior:'smooth'})};x.onclick=()=>{cau.splice(i,1);cat('cau',cau);veCau()};d.append(a,x);return d}))}
