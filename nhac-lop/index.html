@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><title>Nhắc lớp</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Nhắc lớp"><meta name="theme-color" content="#1d5a43">
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:#1d5a43;color:#fff;font:17px/1.45 system-ui,-apple-system,sans-serif}
+main{max-width:560px;margin:auto;padding:20px 16px 48px;display:grid;gap:12px}h1{margin:0;font-size:28px}h2{margin:12px 0 0;font-size:19px}
+button,input,textarea,select{font:inherit;border-radius:10px;border:0;min-height:48px;padding:10px 14px;width:100%;color:#14241d;background:#fff}
+textarea{min-height:130px;font-size:23px;font-weight:700;text-align:center;resize:vertical}#ma{font-size:22px;text-align:center;text-transform:uppercase}
+button{cursor:pointer;background:#e4eee8;font-weight:600}.to{background:#ffd23f;font-size:21px;min-height:58px;font-weight:800}button:disabled{opacity:.55}
+.phu{background:transparent;color:#fff;border:1px solid #8db5a4}.hai{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+:focus-visible{outline:3px solid #ffd23f;outline-offset:2px}#xem{max-width:100%;max-height:220px;margin:auto}#tt,#t1{min-height:26px;margin:0}
+.cau{display:grid;grid-template-columns:1fr auto;gap:6px}.cau button{text-align:left}.cau button+button{width:auto}label{display:grid;gap:4px}
+</style></head><body><main>
+<h1>Nhắc lớp</h1>
+<div id="ghep" style="display:grid;gap:12px"><label>Nhập mã đang hiện trên tivi<input id="ma" maxlength="14" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX"></label><button class="to" id="noi">Ghép với tivi</button><p id="t1" role="status"></p></div>
+<div id="gui" hidden style="display:grid;gap:12px">
+<textarea id="chu" maxlength="400" aria-label="Lời nhắc" placeholder="Gõ lời nhắc cho lớp"></textarea>
+<img id="xem" alt="Ảnh sẽ gửi" hidden><button class="to" id="di">Gửi lên tivi</button><p id="tt" role="status"></p>
+<div class="hai"><button id="chon">Chọn ảnh</button><button id="tat" class="phu">Tắt trên tivi</button></div><button id="bo" class="phu" hidden>Bỏ ảnh</button>
+<div class="hai"><button id="khoa">Khóa tivi</button><button id="mokhoa" class="phu">Mở khóa tivi</button></div><p id="pin" style="margin:0;font-size:15px"></p>
+<button id="ghi">Ghi âm giọng nói</button><audio id="nge" controls hidden style="width:100%"></audio><button id="boghi" class="phu" hidden>Bỏ ghi âm</button><input type="file" id="tep" accept="image/*" hidden>
+<label>Kiểu<select id="kieu"><option value="thuong">Thường (nền xanh)<option value="khen">Khen (nền vàng)<option value="khan">Khẩn (nền đỏ)</select></label>
+<label>Đọc chữ hoặc phát giọng nói mấy lần<select id="doc"><option value="0">Không đọc<option value="1">1 lần<option value="2" selected>2 lần<option value="3">3 lần</select></label>
+<label>Giữ trên màn hình<select id="phut"><option value="0">Đọc xong thì tắt<option value="1">1 phút<option value="5">5 phút<option value="15">15 phút</select></label>
+<h2>Câu nhắc sẵn</h2><div id="ds" style="display:grid;gap:8px"></div><button id="luu" class="phu">Lưu câu đang gõ</button><button id="khac" class="phu">Ghép với tivi khác</button></div>
+</main><script>
+{
+const $=i=>document.getElementById(i),MC='https://ntfy.sh/',E=new TextEncoder(),D=new TextDecoder();
+const b64=u=>{let s='';for(const x of u)s+=String.fromCharCode(x);return btoa(s)},un=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),ngu=ms=>new Promise(r=>setTimeout(r,ms));
+const lay=(k,d)=>{try{return JSON.parse(localStorage.getItem('nlw-'+k))??d}catch(e){return d}},cat=(k,v)=>{try{localStorage.setItem('nlw-'+k,JSON.stringify(v))}catch(e){}};
+let ma=lay('ma',''),kenh,anh=null,giong=null,ghi=null,t0=0,dem=0,cau=lay('cau',['Cả lớp trật tự, ngồi vào chỗ.','Đến giờ truy bài. Lấy sách vở ra ôn bài.','Tổ trực nhật lau bảng và quét lớp.','Chuẩn bị sách vở cho tiết sau.','Trước khi về nhớ tắt quạt, tắt đèn, đóng cửa.']);
+async function mo(){if(kenh)return kenh;const k=await crypto.subtle.importKey('raw',E.encode(ma),'PBKDF2',false,['deriveBits']);
+  const b=new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-1',salt:E.encode('nhac-lop-v1'),iterations:20000},k,384));
+  return kenh={khoa:await crypto.subtle.importKey('raw',b.slice(0,32),'AES-GCM',false,['encrypt','decrypt']),de:'nl'+[...b.slice(32)].map(x=>x.toString(16).padStart(2,'0')).join('')}}
+async function ma_hoa(u){const iv=crypto.getRandomValues(new Uint8Array(12)),x=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},kenh.khoa,u)),r=new Uint8Array(12+x.length);r.set(iv);r.set(x,12);return r}
+const giai=async s=>{const u=un(s);return JSON.parse(D.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(0,12)},kenh.khoa,u.slice(12))))};
+async function gui(nut,m,kem,xong){nut.disabled=true;$('tt').textContent='Đang gửi…';let da=false;
+  try{await mo();m.luc=Date.now();const t=b64(await ma_hoa(E.encode(JSON.stringify(m))));
+    const r=kem?await fetch(MC+kenh.de+'?filename=anh.bin&message='+encodeURIComponent(t),{method:'POST',body:await ma_hoa(kem)}):await fetch(MC+kenh.de,{method:'POST',body:t});
+    if(!r.ok)throw Error(r.status===429?'gửi quá nhiều, đợi ít phút':r.status===413?'ảnh quá lớn':'máy chủ lỗi '+r.status);
+    da=true;xong&&xong();$('tt').textContent='Đã gửi, đang chờ tivi trả lời…';
+    let kq='Đã gửi nhưng tivi chưa trả lời. Tivi có thể đang tắt hoặc mất mạng.';
+    cho:for(let i=0;i<6;i++){await ngu(2500);const a=await(await fetch(MC+kenh.de+'r/json?poll=1&since=2m')).text();
+      for(const d of a.split('\n'))try{const x=await giai(JSON.parse(d).message);if(x.dap===m.luc){kq=x.ok?({tat:'Đã tắt trên tivi.',khoa:'Tivi đã khóa.',mokhoa:'Tivi đã mở khóa.'}[m.lenh]||'Tivi đã hiện lời nhắc.'):'Tivi nhận được nhưng chưa có quyền hiện đè.';break cho}}catch(e){}}
+    $('tt').textContent=kq
+  }catch(e){$('tt').textContent=da?'Đã gửi, nhưng không kiểm tra được tivi đã hiện chưa.':'Chưa gửi được: '+(e.message||'lỗi mạng')}
+  nut.disabled=false}
+const boAnh=()=>{anh=null;$('xem').hidden=$('bo').hidden=true};
+const veGhi=()=>{$('ghi').textContent=ghi?'Dừng ghi':giong?'Ghi lại':'Ghi âm giọng nói';$('nge').hidden=$('boghi').hidden=!giong||!!ghi;$('di').disabled=!!ghi};
+const boGiong=()=>{giong=null;$('nge').pause();$('nge').removeAttribute('src');veGhi()};
+$('boghi').onclick=boGiong;
+$('ghi').onclick=async()=>{if(ghi){ghi.stop();return}
+  let s;try{s=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){$('tt').textContent='Không dùng được micro. Cho phép trình duyệt dùng micro rồi thử lại.';return}
+  const mt=['audio/mp4','audio/webm;codecs=opus','audio/webm'].find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t))||'',ch=[];
+  try{ghi=new MediaRecorder(s,mt?{mimeType:mt,audioBitsPerSecond:64000}:{})}catch(e){s.getTracks().forEach(t=>t.stop());$('tt').textContent='Trình duyệt này không ghi âm được.';return}
+  ghi.ondataavailable=e=>{if(e.data.size)ch.push(e.data)};
+  ghi.onstop=async()=>{s.getTracks().forEach(t=>t.stop());clearInterval(dem);const dai=Date.now()-t0;ghi=null;
+    if(dai<700){$('tt').textContent='Bản ghi quá ngắn, nói lâu hơn một chút.';veGhi();return}
+    const b=new Blob(ch,{type:(ch[0]&&ch[0].type)||mt||'audio/mp4'});giong=new Uint8Array(await b.arrayBuffer());boAnh();
+    $('nge').src=URL.createObjectURL(b);$('tt').textContent='Đã ghi '+Math.round(dai/1000)+' giây. Bấm Gửi lên tivi để phát cho lớp.';veGhi()};
+  ghi.start();t0=Date.now();veGhi();
+  dem=setInterval(()=>{const n=Math.floor((Date.now()-t0)/1000);$('ghi').textContent='Dừng ghi ('+n+' giây, tối đa 60)';if(n>=60&&ghi)ghi.stop()},500)};
+$('di').onclick=()=>{const c=$('chu').value.trim();if(!c&&!anh&&!giong){$('tt').textContent='Gõ lời nhắc, chọn ảnh hoặc ghi âm trước.';return}
+  const m={chu:c,kieu:$('kieu').value,doc:+$('doc').value,phut:+$('phut').value};if(giong)m.tep='am';
+  gui($('di'),m,giong||anh,()=>{$('chu').value='';boAnh();boGiong()})};
+$('tat').onclick=()=>gui($('tat'),{lenh:'tat'});
+let pin=lay('pin','');if(!/^\d{4}$/.test(pin)){pin=String(crypto.getRandomValues(new Uint32Array(1))[0]%10000).padStart(4,'0');cat('pin',pin)}
+$('pin').textContent='Khóa tivi: chữ đang gõ sẽ hiện trên màn hình khóa. Mở khóa tại lớp: bấm '+pin+' trên điều khiển tivi.';
+$('khoa').onclick=()=>gui($('khoa'),{lenh:'khoa',chu:$('chu').value.trim(),pin});
+$('mokhoa').onclick=()=>gui($('mokhoa'),{lenh:'mokhoa'});
+$('chon').onclick=()=>$('tep').click();$('bo').onclick=boAnh;
+$('tep').onchange=async()=>{const f=$('tep').files[0];$('tep').value='';if(!f)return;try{const u=URL.createObjectURL(f),i=new Image();i.src=u;await i.decode();const s=Math.min(1,1600/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.round(i.width*s);c.height=Math.round(i.height*s);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.8));anh=new Uint8Array(await b.arrayBuffer());boGiong();$('xem').src=URL.createObjectURL(b);$('xem').hidden=$('bo').hidden=false}catch(e){$('tt').textContent='Không đọc được ảnh này.'}};
+function veCau(){$('ds').replaceChildren(...cau.map((c,i)=>{const d=document.createElement('div'),a=document.createElement('button'),x=document.createElement('button');d.className='cau';a.textContent=c;x.textContent='Xoá';x.setAttribute('aria-label','Xoá câu: '+c);a.onclick=()=>{$('chu').value=c;scrollTo({top:0,behavior:'smooth'})};x.onclick=()=>{cau.splice(i,1);cat('cau',cau);veCau()};d.append(a,x);return d}))}
+$('luu').onclick=()=>{const c=$('chu').value.trim();if(c&&!cau.includes(c)){cau.push(c);cat('cau',cau);veCau()}};
+for(const k of['kieu','doc','phut']){const v=lay(k,null);if(v!==null)$(k).value=v;$(k).onchange=()=>cat(k,$(k).value)}
+const ve=()=>{$('ghep').hidden=!!ma;$('gui').hidden=!ma};
+$('noi').onclick=()=>{const m=$('ma').value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(m.length!==12){$('t1').textContent='Mã gồm 12 chữ và số.';return}ma=m;kenh=null;cat('ma',m);ve()};
+$('khac').onclick=()=>{ma='';kenh=null;cat('ma','');$('ma').value='';$('t1').textContent='';ve()};
+veCau();ve();veGhi();
+}
+</script></body></html>
