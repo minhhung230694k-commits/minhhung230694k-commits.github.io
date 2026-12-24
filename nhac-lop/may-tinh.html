@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><title>Nhắc lớp - máy tính làm tivi</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;height:100vh;background:#1d5a43;color:#fff;font-family:"Segoe UI",system-ui,sans-serif;overflow:hidden}
+#cho{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:2vh;padding:4vh 5vw;font-size:clamp(17px,2vw,30px)}
+#ma{font-size:clamp(34px,8vw,130px);font-weight:800;color:#ffd23f;white-space:nowrap}
+button{font:inherit;font-weight:700;padding:.6em 1.2em;border:0;border-radius:8px;background:#ffd23f;color:#14241d;cursor:pointer}
+button:focus-visible{outline:4px solid #fff}
+#bang{position:fixed;inset:0;background:#1d5a43;display:flex;flex-direction:column}
+#bang.khen{background:#ffd23f;color:#14241d}#bang.khan{background:#c9241c}
+#anh{flex:3;min-height:0;width:100%;object-fit:contain;background:#000}
+#chu{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:800;line-height:1.2;padding:3vh 4vw;overflow-wrap:anywhere;white-space:pre-wrap}
+</style></head><body>
+<div id="cho"><div>Nhập mã này vào app Nhắc lớp trên điện thoại</div><div id="ma"></div><div id="tt" role="status">Đang kết nối…</div><button id="tieng">Bấm để bật tiếng</button><div id="giong"></div></div>
+<div id="khoa" hidden style="position:fixed;inset:0;background:#14241d;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:3vh;padding:5vw;z-index:1"><div style="font-size:7vw;font-weight:800;color:#ffd23f">Tivi đang tạm khóa</div><div id="kloi" style="font-size:3.4vw"></div><div id="ktt" style="font-size:2vw;color:#b9c9bf"></div></div>
+<a id="vid" hidden target="_blank" rel="noopener" style="position:fixed;left:50%;top:40%;transform:translateX(-50%);z-index:5;background:#ffd23f;color:#14241d;font:800 30px system-ui;padding:24px 40px;border-radius:16px;text-decoration:none">Giáo viên đang gọi video. Bấm vào đây để nghe</a>
+<div id="bang" hidden style="z-index:2"><img id="anh" alt="" hidden><div id="chu"></div></div>
+<script>
+{
+const $=i=>document.getElementById(i),MC='https://ntfy.sh/',CHU='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',E=new TextEncoder(),D=new TextDecoder();
+const b64=u=>{let s='';for(const x of u)s+=String.fromCharCode(x);return btoa(s)},un=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),ngu=ms=>new Promise(r=>setTimeout(r,ms));
+let ma;try{ma=localStorage.getItem('nl-ma')}catch(e){}
+if(!/^[A-Z2-9]{12}$/.test(ma||'')){ma=[...crypto.getRandomValues(new Uint8Array(12))].map(x=>CHU[x%32]).join('');try{localStorage.setItem('nl-ma',ma)}catch(e){}}
+$('ma').textContent=ma.match(/.{4}/g).join('-');
+let khoa,chuDe,tieng=false,ac,luot=0,hen,am=null;const daXem=new Set();
+const giongViet=()=>{const v=speechSynthesis.getVoices().filter(v=>/^vi/i.test(v.lang));return v.find(x=>/natural|online/i.test(x.name))||v[0]};
+const xemGiong=()=>{$('giong').textContent=giongViet()?'Giọng tiếng Việt: có':'Trình duyệt này chưa có giọng tiếng Việt, chỉ kêu chuông. Thử mở bằng Microsoft Edge.'};
+speechSynthesis.onvoiceschanged=xemGiong;xemGiong();
+async function taoKhoa(){const k=await crypto.subtle.importKey('raw',E.encode(ma),'PBKDF2',false,['deriveBits']);
+  const b=new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-1',salt:E.encode('nhac-lop-v1'),iterations:20000},k,384));
+  khoa=await crypto.subtle.importKey('raw',b.slice(0,32),'AES-GCM',false,['encrypt','decrypt']);
+  chuDe='nl'+[...b.slice(32)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+const giai=async u=>new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(0,12)},khoa,u.slice(12)));
+const goi=async s=>{const iv=crypto.getRandomValues(new Uint8Array(12)),x=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},khoa,E.encode(s))),r=new Uint8Array(12+x.length);r.set(iv);r.set(x,12);return b64(r)};
+const dap=async(luc,ok=true,loi='')=>{try{await fetch(MC+chuDe+'r',{method:'POST',body:await goi(JSON.stringify({dap:luc,ok,loi}))})}catch(e){}};
+function tat(){luot++;clearTimeout(hen);speechSynthesis.cancel();if(am){am.pause();am=null}$('bang').hidden=true}
+const doc=(t,v)=>new Promise(r=>{const u=new SpeechSynthesisUtterance(t);doc.u=u;u.voice=v;u.lang=v.lang;u.rate=.9;const z=setTimeout(r,9000+t.length*160);u.onend=u.onerror=()=>{clearTimeout(z);r()};speechSynthesis.speak(u)});
+async function chuong(){if(!ac)return;[660,880].forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.28;o.frequency.value=f;g.gain.setValueAtTime(.4,t);g.gain.exponentialRampToValueAtTime(.001,t+.5);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.5)});await ngu(1000)}
+function vua(){const c=$('chu');if($('bang').hidden||c.hidden)return;let a=16,b=Math.round(innerWidth*.13);while(a<b){const n=Math.ceil((a+b)/2);c.style.fontSize=n+'px';c.scrollHeight<=c.clientHeight+1&&c.scrollWidth<=c.clientWidth+1?a=n:b=n-1}c.style.fontSize=a+'px'}
+async function hien(m,anh,giong){tat();const l=luot,t=String(m.chu||'')||(giong?'Lời nhắn từ giáo viên':'');$('bang').className=m.kieu==='khen'||m.kieu==='khan'?m.kieu:'';
+  $('anh').hidden=!anh;if(anh)$('anh').src=anh;$('chu').textContent=t;$('chu').hidden=!t;$('bang').hidden=false;vua();
+  const phut=Number(m.phut)||0;if(phut)hen=setTimeout(()=>l===luot&&tat(),phut*6e4);
+  if(tieng)await chuong();const v=giongViet();let n=0;
+  if(giong){n=tieng?Math.max(1,Math.min(3,Number(m.doc)||0)):0;for(let i=0;i<n&&l===luot;i++){am=new Audio(giong);await new Promise(r=>{am.onended=am.onerror=r;am.play().catch(r)});await ngu(900)}}
+  else{n=tieng&&v&&t?Math.min(3,Number(m.doc)||0):0;for(let i=0;i<n&&l===luot;i++){await doc(t,v);await ngu(900)}}
+  if(!phut&&l===luot)hen=setTimeout(()=>l===luot&&tat(),n?6000:20000)}
+async function nhan(o){if(daXem.has(o.id))return;daXem.add(o.id);let m;try{m=JSON.parse(D.decode(await giai(un(o.message))))}catch(e){return}
+  if(m.lenh==='tat'){tat();return dap(m.luc)}
+  if(m.lenh==='khoa'){kpin=String(m.pin||'').replace(/\D/g,'');nhap='';$('kloi').textContent=m.chu||'Các em giữ trật tự, chờ giáo viên mở lại.';$('ktt').textContent=kpin?'Giáo viên mở khóa bằng điện thoại, hoặc gõ mã số.':'';$('khoa').hidden=false;return dap(m.luc)}
+  if(m.lenh==='mokhoa'){$('khoa').hidden=true;return dap(m.luc)}
+  if(m.lenh==='video'&&/^[a-f0-9]{8,40}$/.test(m.cuoc||'')){const v=$('vid');v.href='https://minhhung230694k-commits.github.io/nhac-lop/goi.html#v=tv&ma='+ma+'&c='+m.cuoc;v.hidden=false;v.onclick=()=>{v.hidden=true};setTimeout(()=>v.hidden=true,60000);return}
+  if(m.lenh==='goi'||m.lenh==='ketthuc')return dap(m.luc,false,'Điện thoại đang dùng bản cũ. Cập nhật lên 2.7 để gọi video.');
+  let anh,giong;const u=o.attachment&&o.attachment.url;if(u&&u.startsWith(MC+'file/'))try{const r=await fetch(u);if(r.ok){const b=new Blob([await giai(new Uint8Array(await r.arrayBuffer()))],{type:m.tep==='am'?'':'image/jpeg'});if(m.tep==='am')giong=URL.createObjectURL(b);else anh=URL.createObjectURL(b)}}catch(e){}
+  if(m.tep==='am'&&!giong&&!m.chu)return;hien(m,anh,giong);dap(m.luc)}
+$('tieng').onclick=()=>{tieng=true;ac=new AudioContext();$('tieng').hidden=true;const v=giongViet();chuong().then(()=>v&&doc('Đã sẵn sàng.',v))};
+$('bang').onclick=tat;let kpin='',nhap='';
+addEventListener('keydown',e=>{if($('khoa').hidden||!kpin||!/^\d$/.test(e.key))return;nhap+=e.key;if(nhap.length<kpin.length){$('ktt').textContent='Mã mở khóa: '+'*'.repeat(nhap.length);return}if(nhap===kpin)$('khoa').hidden=true;else $('ktt').textContent='Sai mã mở khóa.';nhap=''});addEventListener('resize',vua);
+taoKhoa().then(()=>{const s=new EventSource(MC+chuDe+'/sse?since=2m');s.onopen=()=>$('tt').textContent='Đã kết nối, chờ lời nhắc từ điện thoại';s.onerror=()=>$('tt').textContent='Mất kết nối, đang thử lại…';s.onmessage=e=>{try{const o=JSON.parse(e.data);if(o.event==='message')nhan(o)}catch(x){}}}).catch(()=>$('tt').textContent='Trình duyệt này không hỗ trợ. Mở bằng Microsoft Edge hoặc Chrome.');
+}
+</script></body></html>
