@@ -7,18 +7,18 @@ html,body{margin:0;height:100%;background:#0e1a15;color:#fff;font:17px/1.4 syste
 #xa{position:fixed;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
 #gan{position:fixed;right:12px;top:calc(12px + env(safe-area-inset-top));width:30vw;max-width:240px;aspect-ratio:3/4;object-fit:cover;border-radius:12px;border:2px solid #ffd23f;background:#222;transform:scaleX(-1);z-index:2}
 #gan.sau{transform:none}
-#bao{position:fixed;left:0;right:0;top:38%;text-align:center;padding:0 24px;font-size:22px;font-weight:700;text-shadow:0 1px 4px #000;z-index:3}
+#bao{position:fixed;left:0;right:0;top:22%;text-align:center;padding:0 24px;font-size:22px;font-weight:700;text-shadow:0 1px 4px #000;z-index:3}
 #nut{position:fixed;left:0;right:0;bottom:0;display:flex;flex-wrap:wrap;gap:10px;justify-content:center;padding:14px 12px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(transparent,#000c);z-index:3}
 button{font:inherit;font-weight:700;border:0;border-radius:999px;min-height:52px;padding:10px 18px;background:#e4eee8;color:#14241d;cursor:pointer}
 button.tat{background:#555;color:#fff}#ket,#dong{background:#c9241c;color:#fff}
-#cuoi{position:fixed;left:0;right:0;top:55%;display:flex;flex-direction:column;gap:12px;align-items:center;z-index:3}
+#cuoi{position:fixed;left:0;right:0;bottom:calc(48px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px;align-items:center;z-index:3}
 #bat,#lai{background:#ffd23f;font-size:22px;padding:14px 30px}
 #goc{position:fixed;left:2vw;bottom:2vh;font-size:max(14px,1.5vw);color:#dfeee6;text-shadow:0 1px 3px #000;z-index:3}
 .tv #gan{width:22vw;max-width:none;aspect-ratio:16/9}.tv #bao{font-size:3.2vw}
 :focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
 </style></head><body>
-<video id="xa" autoplay playsinline></video>
-<video id="gan" autoplay playsinline muted hidden></video>
+<video id="xa" autoplay playsinline poster="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></video>
+<video id="gan" autoplay playsinline muted hidden poster="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></video>
 <p id="bao" role="status">Đang chuẩn bị…</p>
 <div id="cuoi"><button id="bat" hidden>Gọi video vào lớp</button><button id="lai" hidden>Gọi lại</button><button id="dong" hidden>Đóng</button></div>
 <div id="nut" hidden><button id="mic">Tắt mic</button><button id="cam">Tắt camera</button><button id="doi">Đổi camera</button><button id="ket">Kết thúc</button></div>
@@ -40,7 +40,9 @@ let kenh,es,pc,minh,daOffer=false,daAnswer=false,xong=false,noi=false,khongCam=f
 const ghep={};
 const WEB_CHAN='Máy chủ ntfy.sh không cho trình duyệt gửi tin nữa (từ 16/12/2026). Hãy gọi bằng app Nhắc lớp trên điện thoại Android.';
 // Gui tin: trong app Android thi nho app gui (ntfy.sh chan trang web gui tu 16/12/2026), ngoai app thi gui thang.
+const APP_CU='App Nhắc lớp trên máy này là bản cũ. Mở Nhắc lớp, bấm Kiểm tra cập nhật để lên bản 2.8 rồi gọi lại.';
 async function dang(duoi,than,giu){
+  if(AND&&!AND.gui)throw Error(APP_CU);
   if(AND&&AND.gui){const c=AND.gui(duoi,than);if(c!==200)throw Error(c===429?'gửi quá nhiều, đợi ít phút':c?'máy chủ báo lỗi '+c:'mất mạng');return}
   let r;try{r=await fetch(MC+kenh.de+duoi,{method:'POST',body:than,keepalive:!!giu})}catch(e){throw Error(WEB_CHAN)}
   if(r.status===403)throw Error(WEB_CHAN);if(!r.ok)throw Error(r.status===429?'gửi quá nhiều, đợi ít phút':'máy chủ báo lỗi '+r.status)}
@@ -63,7 +65,7 @@ function nghe(){
     for(let i=0;i<g.n;i++)if(g.p[i]===undefined)return;
     delete ghep[p[0]];let o;try{o=await giai(g.p.join(''))}catch(_){return}
     if(o.c!==cuoc||o.f===TOI)return;xuLy(o).catch(loi)}}
-function loi(e){const m=String(e&&e.message||e);if(!xong)ket(m!==WEB_CHAN,m===WEB_CHAN?m:'Có lỗi: '+m+'. Thử gọi lại.')}
+function loi(e){const m=String(e&&e.message||e),ro=m===WEB_CHAN||m===APP_CU;if(!xong)ket(!ro,ro?m:'Có lỗi: '+m+'. Thử gọi lại.')}
 
 async function layMay(){
   const am={echoCancellation:true,noiseSuppression:true,autoGainControl:true};
