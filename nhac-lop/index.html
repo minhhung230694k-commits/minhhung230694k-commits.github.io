@@ -28,6 +28,7 @@ button{cursor:pointer;background:#e4eee8;font-weight:600}.to{background:#ffd23f;
 <h2>Câu nhắc sẵn</h2><div id="ds" style="display:grid;gap:8px"></div><button id="luu" class="phu">Lưu câu đang gõ</button><button id="khac" class="phu">Ghép với tivi khác</button></div>
 </main><script>
 {
+const CHAN='máy chủ ntfy.sh không cho trình duyệt gửi tin nữa (từ 16/12/2026). Hãy dùng app Nhắc lớp trên điện thoại Android';
 const $=i=>document.getElementById(i),MC='https://ntfy.sh/',E=new TextEncoder(),D=new TextDecoder();
 const b64=u=>{let s='';for(const x of u)s+=String.fromCharCode(x);return btoa(s)},un=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),ngu=ms=>new Promise(r=>setTimeout(r,ms));
 const lay=(k,d)=>{try{return JSON.parse(localStorage.getItem('nlw-'+k))??d}catch(e){return d}},cat=(k,v)=>{try{localStorage.setItem('nlw-'+k,JSON.stringify(v))}catch(e){}};
@@ -39,7 +40,8 @@ async function ma_hoa(u){const iv=crypto.getRandomValues(new Uint8Array(12)),x=n
 const giai=async s=>{const u=un(s);return JSON.parse(D.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(0,12)},kenh.khoa,u.slice(12))))};
 async function gui(nut,m,kem,xong){nut.disabled=true;$('tt').textContent='Đang gửi…';let da=false;
   try{await mo();m.luc=Date.now();const t=b64(await ma_hoa(E.encode(JSON.stringify(m))));
-    const r=kem?await fetch(MC+kenh.de+'?filename=anh.bin&message='+encodeURIComponent(t),{method:'POST',body:await ma_hoa(kem)}):await fetch(MC+kenh.de,{method:'POST',body:t});
+    let r;try{r=kem?await fetch(MC+kenh.de+'?filename=anh.bin&message='+encodeURIComponent(t),{method:'POST',body:await ma_hoa(kem)}):await fetch(MC+kenh.de,{method:'POST',body:t})}catch(e){throw Error(CHAN)}
+    if(r.status===403)throw Error(CHAN);
     if(!r.ok)throw Error(r.status===429?'gửi quá nhiều, đợi ít phút':r.status===413?'ảnh quá lớn':'máy chủ lỗi '+r.status);
     da=true;xong&&xong();$('tt').textContent='Đã gửi, đang chờ tivi trả lời…';
     let kq='Đã gửi nhưng tivi chưa trả lời. Tivi có thể đang tắt hoặc mất mạng.';

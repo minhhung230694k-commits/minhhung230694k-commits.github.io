@@ -38,6 +38,12 @@ const moiCuoc=()=>[...crypto.getRandomValues(new Uint8Array(9))].map(x=>x.toStri
 let cuoc=TV?(q.get('c')||'').replace(/[^a-f0-9]/g,''):moiCuoc();
 let kenh,es,pc,minh,daOffer=false,daAnswer=false,xong=false,noi=false,khongCam=false,khongMic=false,tinBye='',matSau=false,luocMoi=0,khoaMH=null;
 const ghep={};
+const WEB_CHAN='Máy chủ ntfy.sh không cho trình duyệt gửi tin nữa (từ 16/12/2026). Hãy gọi bằng app Nhắc lớp trên điện thoại Android.';
+// Gui tin: trong app Android thi nho app gui (ntfy.sh chan trang web gui tu 16/12/2026), ngoai app thi gui thang.
+async function dang(duoi,than,giu){
+  if(AND&&AND.gui){const c=AND.gui(duoi,than);if(c!==200)throw Error(c===429?'gửi quá nhiều, đợi ít phút':c?'máy chủ báo lỗi '+c:'mất mạng');return}
+  let r;try{r=await fetch(MC+kenh.de+duoi,{method:'POST',body:than,keepalive:!!giu})}catch(e){throw Error(WEB_CHAN)}
+  if(r.status===403)throw Error(WEB_CHAN);if(!r.ok)throw Error(r.status===429?'gửi quá nhiều, đợi ít phút':'máy chủ báo lỗi '+r.status)}
 function bao(s){$('bao').textContent=s;$('bao').hidden=!s}
 
 async function mo(){if(kenh)return kenh;const k=await crypto.subtle.importKey('raw',E.encode(ma),'PBKDF2',false,['deriveBits']);
@@ -48,7 +54,7 @@ const giai=async s=>{const u=un(s);return JSON.parse(D.decode(await crypto.subtl
 // Tin bao hieu cuoc goi (mo ta ket noi) co the dai hon gioi han 4 KB cua ntfy nen chia thanh nhieu manh.
 async function dongGoi(o){o.c=cuoc;o.f=TOI;const s=await maHoa(o),id=moiCuoc().slice(0,8),n=Math.ceil(s.length/3000),r=[];
   for(let i=0;i<n;i++)r.push(id+'|'+i+'|'+n+'|'+s.slice(i*3000,(i+1)*3000));return r}
-async function gui(o){for(const t of await dongGoi(o)){const r=await fetch(MC+kenh.de+'v',{method:'POST',body:t});if(!r.ok)throw Error('Máy chủ báo lỗi '+r.status)}}
+async function gui(o){for(const t of await dongGoi(o))await dang('v',t)}
 function nghe(){
   es=new EventSource(MC+kenh.de+'v/sse?since=2m');
   es.onmessage=async e=>{let x;try{x=JSON.parse(e.data)}catch(_){return}if(x.event&&x.event!=='message')return;
@@ -57,7 +63,7 @@ function nghe(){
     for(let i=0;i<g.n;i++)if(g.p[i]===undefined)return;
     delete ghep[p[0]];let o;try{o=await giai(g.p.join(''))}catch(_){return}
     if(o.c!==cuoc||o.f===TOI)return;xuLy(o).catch(loi)}}
-function loi(e){if(!xong)ket(true,'Có lỗi: '+(e&&e.message||e)+'. Thử gọi lại.')}
+function loi(e){const m=String(e&&e.message||e);if(!xong)ket(m!==WEB_CHAN,m===WEB_CHAN?m:'Có lỗi: '+m+'. Thử gọi lại.')}
 
 async function layMay(){
   const am={echoCancellation:true,noiseSuppression:true,autoGainControl:true};
@@ -122,8 +128,7 @@ async function batDau(){
     $('nut').hidden=false;$('doi').hidden=!minh.getVideoTracks().length;
     if(khongCam&&khongMic)bao('Không dùng được camera và micro. Cho phép dùng camera và micro rồi gọi lại.');
     else bao(khongCam?'Không mở được camera, chỉ gọi bằng tiếng. Đang gọi tivi…':'Đang gọi tivi…');
-    const r=await fetch(MC+kenh.de,{method:'POST',body:await maHoa({lenh:'video',cuoc,luc:Date.now()})});
-    if(!r.ok)throw Error(r.status===429?'gửi quá nhiều, đợi ít phút':'máy chủ báo lỗi '+r.status);
+    await dang('',await maHoa({lenh:'video',cuoc,luc:Date.now()}));
     const l=++luocMoi;
     for(let k=0;k<8&&!daOffer&&!xong&&l===luocMoi;k++){await gui({t:'moi'});await ngu(4000)}
     if(!daOffer&&!xong&&l===luocMoi)ket(true,'Tivi chưa trả lời. Tivi có thể đang tắt, mất mạng, hoặc app Nhắc lớp trên tivi chưa cập nhật bản 2.7.');
@@ -143,7 +148,7 @@ async function ket(baoBen,thongBao){
 window.ketThuc=()=>ket(true);
 // Tivi nhan cuoc goi moi khi dang mo trang: tai lai trang voi ma cuoc goi moi.
 addEventListener('hashchange',()=>{if(location.hash.length>1)location.reload()});
-addEventListener('pagehide',()=>{if(!xong&&tinBye&&kenh)try{fetch(MC+kenh.de+'v',{method:'POST',body:tinBye,keepalive:true})}catch(e){}});
+addEventListener('pagehide',()=>{if(!xong&&tinBye&&kenh)dang('v',tinBye,true).catch(()=>{})});
 
 $('ket').onclick=()=>ket(true);
 $('lai').onclick=()=>batDau().catch(loi);
