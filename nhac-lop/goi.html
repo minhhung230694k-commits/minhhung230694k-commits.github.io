@@ -4,20 +4,25 @@
 <style>
 *{box-sizing:border-box}[hidden]{display:none!important}
 html,body{margin:0;height:100%;background:#0e1a15;color:#fff;font:17px/1.4 system-ui,-apple-system,sans-serif;overflow:hidden}
-#xa{position:fixed;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
-#gan{position:fixed;right:12px;top:calc(12px + env(safe-area-inset-top));width:30vw;max-width:240px;aspect-ratio:3/4;object-fit:cover;border-radius:12px;border:2px solid #ffd23f;background:#222;transform:scaleX(-1);z-index:2}
+#luoi{position:fixed;inset:0;display:grid;gap:3px;background:#000}
+#luoi.n2{grid-template-rows:1fr 1fr}#luoi.n3,#luoi.n4{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr}#luoi.n5,#luoi.n6{grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr 1fr}
+@media (orientation:landscape){#luoi.n2{grid-template-rows:none;grid-template-columns:1fr 1fr}#luoi.n5,#luoi.n6{grid-template-columns:1fr 1fr 1fr;grid-template-rows:1fr 1fr}}
+.o{position:relative;min-width:0;min-height:0;background:#000;overflow:hidden}
+.o video{width:100%;height:100%;object-fit:contain;background:#000;display:block}
+.o .nhan{position:absolute;left:8px;top:calc(8px + env(safe-area-inset-top));margin:0;max-width:calc(100% - 16px);padding:3px 12px;border-radius:999px;background:#000b;font-size:15px;font-weight:700}
+#gan{position:fixed;right:12px;top:calc(12px + env(safe-area-inset-top));width:26vw;max-width:220px;aspect-ratio:3/4;object-fit:cover;border-radius:12px;border:2px solid #ffd23f;background:#222;transform:scaleX(-1);z-index:2}
 #gan.sau{transform:none}
-#bao{position:fixed;left:0;right:0;top:22%;text-align:center;padding:0 24px;font-size:22px;font-weight:700;text-shadow:0 1px 4px #000;z-index:3}
+#bao{position:fixed;left:0;right:0;top:22%;margin:0;text-align:center;padding:0 24px;font-size:22px;font-weight:700;text-shadow:0 1px 4px #000;z-index:3}
 #nut{position:fixed;left:0;right:0;bottom:0;display:flex;flex-wrap:wrap;gap:10px;justify-content:center;padding:14px 12px calc(14px + env(safe-area-inset-bottom));background:linear-gradient(transparent,#000c);z-index:3}
 button{font:inherit;font-weight:700;border:0;border-radius:999px;min-height:52px;padding:10px 18px;background:#e4eee8;color:#14241d;cursor:pointer}
 button.tat{background:#555;color:#fff}#ket,#dong{background:#c9241c;color:#fff}
 #cuoi{position:fixed;left:0;right:0;bottom:calc(48px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px;align-items:center;z-index:3}
 #bat,#lai{background:#ffd23f;font-size:22px;padding:14px 30px}
-#goc{position:fixed;left:2vw;bottom:2vh;font-size:max(14px,1.5vw);color:#dfeee6;text-shadow:0 1px 3px #000;z-index:3}
-.tv #gan{width:22vw;max-width:none;aspect-ratio:16/9}.tv #bao{font-size:3.2vw}
+#goc{position:fixed;left:2vw;bottom:2vh;margin:0;font-size:max(14px,1.5vw);color:#dfeee6;text-shadow:0 1px 3px #000;z-index:3}
+.tv #gan{width:22vw;max-width:none;aspect-ratio:16/9}.tv #bao{font-size:3.2vw}.tv .nhan{display:none}
 :focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
 </style></head><body>
-<video id="xa" autoplay playsinline poster="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></video>
+<div id="luoi"></div>
 <video id="gan" autoplay playsinline muted hidden poster="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></video>
 <p id="bao" role="status">Đang chuẩn bị…</p>
 <div id="cuoi"><button id="bat" hidden>Gọi video vào lớp</button><button id="lai" hidden>Gọi lại</button><button id="dong" hidden>Đóng</button></div>
@@ -28,129 +33,153 @@ button.tat{background:#555;color:#fff}#ket,#dong{background:#c9241c;color:#fff}
 const $=i=>document.getElementById(i),MC='https://ntfy.sh/',E=new TextEncoder(),D=new TextDecoder();
 const b64=u=>{let s='';for(const x of u)s+=String.fromCharCode(x);return btoa(s)},un=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),ngu=ms=>new Promise(r=>setTimeout(r,ms));
 const ICE=[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},{urls:'stun:stun.cloudflare.com:3478'}];
+const ANH='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 const q=new URLSearchParams(location.hash.slice(1));
 history.replaceState(null,'',location.pathname); // khong de ma ghep noi tren thanh dia chi
 const TV=q.get('v')==='tv',TOI=TV?'tv':'dt',AND=window.Android;
 if(TV)document.body.className='tv';
-let ma=(q.get('ma')||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
-if(!ma&&!TV)try{ma=JSON.parse(localStorage.getItem('nlw-ma'))||''}catch(e){}
+const sach=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+// Dien thoai co the goi nhieu tivi mot luc: ma=MA1,MA2&ten=Lop 8A|Lop 8B
+let dsMa=(q.get('ma')||'').split(',').map(sach).filter(m=>m.length===12);
+const dsTen=(q.get('ten')||'').split('|');
+if(!dsMa.length&&!TV)try{const m=sach(JSON.parse(localStorage.getItem('nlw-ma')));if(m.length===12)dsMa=[m]}catch(e){}
+dsMa=[...new Set(dsMa)].slice(0,TV?1:6);
 const moiCuoc=()=>[...crypto.getRandomValues(new Uint8Array(9))].map(x=>x.toString(16).padStart(2,'0')).join('');
-let cuoc=TV?(q.get('c')||'').replace(/[^a-f0-9]/g,''):moiCuoc();
-let kenh,es,pc,minh,daOffer=false,daAnswer=false,xong=false,noi=false,khongCam=false,khongMic=false,tinBye='',matSau=false,luocMoi=0,khoaMH=null;
-const ghep={};
 const WEB_CHAN='Máy chủ ntfy.sh không cho trình duyệt gửi tin nữa (từ 16/12/2026). Hãy gọi bằng app Nhắc lớp trên điện thoại Android.';
-// Gui tin: trong app Android thi nho app gui (ntfy.sh chan trang web gui tu 16/12/2026), ngoai app thi gui thang.
-const APP_CU='App Nhắc lớp trên máy này là bản cũ. Mở Nhắc lớp, bấm Kiểm tra cập nhật để lên bản 2.8 rồi gọi lại.';
-async function dang(duoi,than,giu){
-  if(AND&&!AND.gui)throw Error(APP_CU);
-  if(AND&&AND.gui){const c=AND.gui(duoi,than);if(c!==200)throw Error(c===429?'gửi quá nhiều, đợi ít phút':c?'máy chủ báo lỗi '+c:'mất mạng');return}
-  let r;try{r=await fetch(MC+kenh.de+duoi,{method:'POST',body:than,keepalive:!!giu})}catch(e){throw Error(WEB_CHAN)}
-  if(r.status===403)throw Error(WEB_CHAN);if(!r.ok)throw Error(r.status===429?'gửi quá nhiều, đợi ít phút':'máy chủ báo lỗi '+r.status)}
+const APP_CU='App Nhắc lớp trên máy này là bản cũ. Mở Nhắc lớp, bấm Kiểm tra cập nhật để lên bản mới nhất rồi gọi lại.';
+let ds=[],minh,xong=true,dangKet=false,khongCam=false,khongMic=false,matSau=false,khoaMH=null,luot=0;
 function bao(s){$('bao').textContent=s;$('bao').hidden=!s}
+function nhan(n,s){if(n.nhan)n.nhan.textContent=n.ten+(s?' · '+s:'')}
 
-async function mo(){if(kenh)return kenh;const k=await crypto.subtle.importKey('raw',E.encode(ma),'PBKDF2',false,['deriveBits']);
+function taoNoi(ma,ten){return{ma,ten:ten||'Tivi',kenh:null,es:null,pc:null,cuoc:TV?(q.get('c')||'').replace(/[^a-f0-9]/g,''):moiCuoc(),daOffer:false,daAnswer:false,noi:false,het:false,ghep:{},tinBye:'',daSan:0,v:null,nhan:null,nocam:false}}
+async function moKenh(n){if(n.kenh)return;const k=await crypto.subtle.importKey('raw',E.encode(n.ma),'PBKDF2',false,['deriveBits']);
   const b=new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-1',salt:E.encode('nhac-lop-v1'),iterations:20000},k,384));
-  return kenh={khoa:await crypto.subtle.importKey('raw',b.slice(0,32),'AES-GCM',false,['encrypt','decrypt']),de:'nl'+[...b.slice(32)].map(x=>x.toString(16).padStart(2,'0')).join('')}}
-async function maHoa(o){const iv=crypto.getRandomValues(new Uint8Array(12)),x=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},kenh.khoa,E.encode(JSON.stringify(o)))),r=new Uint8Array(12+x.length);r.set(iv);r.set(x,12);return b64(r)}
-const giai=async s=>{const u=un(s);return JSON.parse(D.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(0,12)},kenh.khoa,u.slice(12))))};
-// Tin bao hieu cuoc goi (mo ta ket noi) co the dai hon gioi han 4 KB cua ntfy nen chia thanh nhieu manh.
-async function dongGoi(o){o.c=cuoc;o.f=TOI;const s=await maHoa(o),id=moiCuoc().slice(0,8),n=Math.ceil(s.length/3000),r=[];
-  for(let i=0;i<n;i++)r.push(id+'|'+i+'|'+n+'|'+s.slice(i*3000,(i+1)*3000));return r}
-async function gui(o){for(const t of await dongGoi(o))await dang('v',t)}
-function nghe(){
-  es=new EventSource(MC+kenh.de+'v/sse?since=2m');
-  es.onmessage=async e=>{let x;try{x=JSON.parse(e.data)}catch(_){return}if(x.event&&x.event!=='message')return;
+  n.kenh={khoa:await crypto.subtle.importKey('raw',b.slice(0,32),'AES-GCM',false,['encrypt','decrypt']),de:'nl'+[...b.slice(32)].map(x=>x.toString(16).padStart(2,'0')).join('')}}
+async function maHoa(n,o){const iv=crypto.getRandomValues(new Uint8Array(12)),x=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},n.kenh.khoa,E.encode(JSON.stringify(o)))),r=new Uint8Array(12+x.length);r.set(iv);r.set(x,12);return b64(r)}
+const giai=async(n,s)=>{const u=un(s);return JSON.parse(D.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(0,12)},n.kenh.khoa,u.slice(12))))};
+// Tin bao hieu cuoc goi co the dai hon gioi han 4 KB cua ntfy nen chia thanh nhieu manh.
+async function dongGoi(n,o){o.c=n.cuoc;o.f=TOI;const s=await maHoa(n,o),id=moiCuoc().slice(0,8),k=Math.ceil(s.length/3000),r=[];
+  for(let i=0;i<k;i++)r.push(id+'|'+i+'|'+k+'|'+s.slice(i*3000,(i+1)*3000));return r}
+// Gui tin: trong app Android thi nho app gui (ntfy.sh chan trang web gui tu 16/12/2026), ngoai app thi gui thang.
+const loiMa=c=>Error(c===429?'gửi quá nhiều, đợi ít phút':c?'máy chủ báo lỗi '+c:'mất mạng');
+async function dang(n,duoi,than,giu){
+  if(AND&&AND.gui2){const c=AND.gui2(n.ma,duoi,than);if(c!==200)throw loiMa(c);return}
+  if(AND&&AND.gui&&ds.length===1){const c=AND.gui(duoi,than);if(c!==200)throw loiMa(c);return}
+  if(AND)throw Error(APP_CU);
+  let r;try{r=await fetch(MC+n.kenh.de+duoi,{method:'POST',body:than,keepalive:!!giu})}catch(e){throw Error(WEB_CHAN)}
+  if(r.status===403)throw Error(WEB_CHAN);if(!r.ok)throw loiMa(r.status)}
+async function gui(n,o){for(const t of await dongGoi(n,o))await dang(n,'v',t)}
+function nghe(n){
+  n.es=new EventSource(MC+n.kenh.de+'v/sse?since=2m');
+  n.es.onmessage=async e=>{let x;try{x=JSON.parse(e.data)}catch(_){return}if(x.event&&x.event!=='message')return;
     const p=String(x.message||'').split('|');if(p.length!==4||!(+p[2]>0&&+p[2]<=20))return;
-    const g=ghep[p[0]]||(ghep[p[0]]={n:+p[2],p:[]});g.p[+p[1]]=p[3];
-    for(let i=0;i<g.n;i++)if(g.p[i]===undefined)return;
-    delete ghep[p[0]];let o;try{o=await giai(g.p.join(''))}catch(_){return}
-    if(o.c!==cuoc||o.f===TOI)return;xuLy(o).catch(loi)}}
-function loi(e){const m=String(e&&e.message||e),ro=m===WEB_CHAN||m===APP_CU;if(!xong)ket(!ro,ro?m:'Có lỗi: '+m+'. Thử gọi lại.')}
+    const g=n.ghep[p[0]]||(n.ghep[p[0]]={k:+p[2],p:[]});g.p[+p[1]]=p[3];
+    for(let i=0;i<g.k;i++)if(g.p[i]===undefined)return;
+    delete n.ghep[p[0]];let o;try{o=await giai(n,g.p.join(''))}catch(_){return}
+    if(o.c!==n.cuoc||o.f===TOI)return;xuLy(n,o).catch(e=>loiNoi(n,e))}}
+function laLoiChung(m){return m===WEB_CHAN||m===APP_CU}
+function loi(e){const m=String(e&&e.message||e);if(!xong)ket(!laLoiChung(m),laLoiChung(m)?m:'Có lỗi: '+m+'. Thử gọi lại.')}
+function loiNoi(n,e){const m=String(e&&e.message||e);if(laLoiChung(m)||ds.length===1)return loi(e);hetNoi(n,true,'lỗi: '+m)}
 
 async function layMay(){
   const am={echoCancellation:true,noiseSuppression:true,autoGainControl:true};
   const hinh=TV?{width:{ideal:1280},height:{ideal:720}}:{facingMode:'user',width:{ideal:640},height:{ideal:480}};
   const md=navigator.mediaDevices;if(!md||!md.getUserMedia){khongCam=khongMic=true;return new MediaStream()}
+  khongCam=khongMic=false;
   try{return await md.getUserMedia({audio:am,video:hinh})}catch(e){}
   try{const s=await md.getUserMedia({audio:am});khongCam=true;return s}catch(e){}
   try{const s=await md.getUserMedia({video:hinh});khongMic=true;return s}catch(e){}
   khongCam=khongMic=true;return new MediaStream()}
 
-function taoPC(){
-  pc=new RTCPeerConnection({iceServers:ICE});
-  pc.ontrack=e=>{const v=$('xa'),s=e.streams[0]||new MediaStream([e.track]);if(v.srcObject!==s){v.srcObject=s;v.play().catch(()=>{bao('Chạm vào màn hình để nghe tiếng');document.body.addEventListener('click',()=>{v.play();bao('')},{once:true})})}};
-  pc.onconnectionstatechange=()=>{const s=pc.connectionState;
-    if(s==='connected'){noi=true;bao(TV?'':(khongCamTv?'Tivi không có camera, chỉ nghe được tiếng.':''));if(TV){$('goc').hidden=false;setTimeout(()=>$('goc').hidden=true,12000)}}
-    if(s==='failed')ket(true,noi?'Mất kết nối.':'Không kết nối được. Mạng đang chặn cuộc gọi. Thử cho điện thoại dùng wifi hoặc 4G khác rồi gọi lại.');
-    if(s==='disconnected'){bao('Mạng chập chờn, đang nối lại…');setTimeout(()=>{if(pc&&pc.connectionState==='disconnected')ket(true,'Mất kết nối.')},15000)}};
+function taoPC(n){
+  const pc=n.pc=new RTCPeerConnection({iceServers:ICE});
+  pc.ontrack=e=>{const s=e.streams[0]||new MediaStream([e.track]);if(n.v.srcObject!==s){n.v.srcObject=s;n.v.play().catch(()=>{bao('Chạm vào màn hình để nghe tiếng');document.body.addEventListener('click',()=>{ds.forEach(x=>x.v&&x.v.play().catch(()=>{}));bao('')},{once:true})})}};
+  pc.onconnectionstatechange=()=>{if(n.pc!==pc)return;const s=pc.connectionState;
+    if(s==='connected'){n.noi=true;bao('');nhan(n,n.nocam?'tivi không có camera, chỉ nghe tiếng':'');if(TV){$('goc').hidden=false;setTimeout(()=>$('goc').hidden=true,12000)}}
+    if(s==='failed')hetNoi(n,true,n.noi?'Mất kết nối.':'Không kết nối được. Mạng đang chặn cuộc gọi. Thử cho điện thoại dùng wifi hoặc 4G khác rồi gọi lại.');
+    if(s==='disconnected'){nhan(n,'mạng chập chờn…');if(TV)bao('Mạng chập chờn, đang nối lại…');setTimeout(()=>{if(n.pc===pc&&pc.connectionState==='disconnected')hetNoi(n,true,'Mất kết nối.')},15000)}};
   return pc}
-const choIce=()=>new Promise(r=>{if(pc.iceGatheringState==='complete')return r();const t=setTimeout(r,4000);
+const choIce=pc=>new Promise(r=>{if(pc.iceGatheringState==='complete')return r();const t=setTimeout(r,4000);
   pc.addEventListener('icegatheringstatechange',()=>{if(pc.iceGatheringState==='complete'){clearTimeout(t);r()}})});
-let khongCamTv=false,daSan=0;
 
-async function xuLy(o){
-  if(o.t==='bye')return ket(false,TV?'Giáo viên đã kết thúc cuộc gọi.':'Tivi đã kết thúc cuộc gọi.');
-  if(xong)return;
+async function xuLy(n,o){
+  if(o.t==='bye')return hetNoi(n,false,TV?'Giáo viên đã kết thúc cuộc gọi.':'Tivi đã kết thúc cuộc gọi.');
+  if(n.het||xong)return;
   if(TV){
-    if(o.t==='moi'&&!daOffer&&Date.now()-daSan>2500){daSan=Date.now();await gui({t:'sansang'})}
-    if(o.t==='offer'&&!daOffer){daOffer=true;bao('Đang nối máy…');taoPC();
+    if(o.t==='moi'&&!n.daOffer&&Date.now()-n.daSan>2500){n.daSan=Date.now();await gui(n,{t:'sansang'})}
+    if(o.t==='offer'&&!n.daOffer){n.daOffer=true;bao('Đang nối máy…');const pc=taoPC(n);
       await pc.setRemoteDescription({type:'offer',sdp:o.sdp});
       minh.getTracks().forEach(t=>pc.addTrack(t,minh));
-      await pc.setLocalDescription(await pc.createAnswer());await choIce();
-      await gui({t:'answer',sdp:pc.localDescription.sdp,nocam:khongCam,nomic:khongMic})}
+      await pc.setLocalDescription(await pc.createAnswer());await choIce(pc);
+      await gui(n,{t:'answer',sdp:pc.localDescription.sdp,nocam:khongCam,nomic:khongMic})}
   }else{
-    if(o.t==='sansang'&&!daOffer){daOffer=true;bao('Tivi đang bắt máy…');taoPC();
+    if(o.t==='sansang'&&!n.daOffer){n.daOffer=true;nhan(n,'đang bắt máy…');const pc=taoPC(n);
       minh.getTracks().forEach(t=>pc.addTrack(t,minh));
       if(khongCam)pc.addTransceiver('video',{direction:'recvonly'});
       if(khongMic)pc.addTransceiver('audio',{direction:'recvonly'});
-      await pc.setLocalDescription(await pc.createOffer());await choIce();
-      await gui({t:'offer',sdp:pc.localDescription.sdp})}
-    if(o.t==='answer'&&daOffer&&!daAnswer){daAnswer=true;khongCamTv=!!o.nocam;
-      await pc.setRemoteDescription({type:'answer',sdp:o.sdp});
-      if(o.nocam)bao('Tivi không có camera, chỉ nghe được tiếng.')}
+      await pc.setLocalDescription(await pc.createOffer());await choIce(pc);
+      await gui(n,{t:'offer',sdp:pc.localDescription.sdp})}
+    if(o.t==='answer'&&n.daOffer&&!n.daAnswer){n.daAnswer=true;n.nocam=!!o.nocam;
+      await n.pc.setRemoteDescription({type:'answer',sdp:o.sdp});
+      if(o.nocam)nhan(n,'tivi không có camera, chỉ nghe tiếng')}
   }}
 
+// Mot tivi ngung: dong rieng tivi do; het ca thi ket thuc cuoc goi.
+function hetNoi(n,baoBen,thongBao){
+  if(n.het)return;n.het=true;
+  if(baoBen&&n.kenh)gui(n,{t:'bye'}).catch(()=>{});
+  try{n.pc&&n.pc.close()}catch(e){}n.pc=null;
+  try{n.es&&n.es.close()}catch(e){}n.es=null;
+  if(n.v){n.v.srcObject=null}
+  nhan(n,thongBao?thongBao.replace(/\.$/,'').replace(/^./,c=>c.toLowerCase()):'đã kết thúc');
+  if(!dangKet&&ds.every(x=>x.het))ketTatCa(ds.length===1?thongBao:'Cuộc gọi đã kết thúc.')}
+function ket(baoBen,thongBao){if(xong)return;dangKet=true;ds.forEach(n=>hetNoi(n,baoBen,''));dangKet=false;ketTatCa(thongBao)}
+function ketTatCa(thongBao){
+  if(xong)return;xong=true;luot++;
+  if(minh)minh.getTracks().forEach(t=>t.stop());
+  try{khoaMH&&khoaMH.release()}catch(e){}
+  $('gan').srcObject=null;$('gan').hidden=$('nut').hidden=$('goc').hidden=true;
+  bao(thongBao||'Đã kết thúc cuộc gọi.');
+  if(TV){setTimeout(()=>{if(AND)AND.xong()},2500);return}
+  $('lai').hidden=false;$('dong').hidden=false}
+window.ketThuc=()=>ket(true);
+
+function veLuoi(){const l=$('luoi');l.className='n'+ds.length;l.replaceChildren();
+  for(const n of ds){const o=document.createElement('div'),v=document.createElement('video'),p=document.createElement('p');
+    o.className='o';v.autoplay=true;v.playsInline=true;v.setAttribute('playsinline','');v.poster=ANH;p.className='nhan';
+    o.append(v,p);l.append(o);n.v=v;n.nhan=p;nhan(n,'')}}
+
+async function goiMot(n,l){
+  nhan(n,'đang gọi…');
+  await dang(n,'',await maHoa(n,{lenh:'video',cuoc:n.cuoc,luc:Date.now()}));
+  for(let k=0;k<8&&!n.daOffer&&!n.het&&l===luot;k++){await gui(n,{t:'moi'});await ngu(4000)}
+  if(!n.daOffer&&!n.het&&l===luot)hetNoi(n,true,'Tivi chưa trả lời. Tivi có thể đang tắt, mất mạng, hoặc app Nhắc lớp trên tivi chưa cập nhật bản mới.')}
+
 async function batDau(){
-  $('bat').hidden=$('lai').hidden=$('dong').hidden=true;xong=false;daOffer=daAnswer=noi=false;
-  if(!ma){bao(TV?'Thiếu mã ghép nối.':'Chưa ghép với tivi. Mở trang Nhắc lớp, nhập mã tivi trước.');$('dong').hidden=false;return}
+  $('bat').hidden=$('lai').hidden=$('dong').hidden=true;
+  if(!dsMa.length){bao(TV?'Thiếu mã ghép nối.':'Chưa ghép với tivi. Mở Nhắc lớp, nhập mã tivi trước.');$('dong').hidden=false;return}
   if(!window.RTCPeerConnection||!window.crypto||!crypto.subtle){bao('Trình duyệt này không gọi video được.');$('dong').hidden=false;return}
+  xong=false;const l=++luot;
+  ds=dsMa.map((m,i)=>taoNoi(m,dsTen[i]));veLuoi();
   bao('Đang mở camera và micro…');
   minh=await layMay();
   if(minh.getVideoTracks().length){$('gan').srcObject=minh;$('gan').hidden=false}
   try{khoaMH=await navigator.wakeLock.request('screen')}catch(e){}
-  await mo();
-  tinBye=(await dongGoi({t:'bye'}))[0];
-  nghe();
-  if(TV){
+  for(const n of ds){await moKenh(n);n.tinBye=(await dongGoi(n,{t:'bye'}))[0];nghe(n)}
+  if(TV){const n=ds[0];
     bao('Giáo viên đang gọi vào lớp…');
-    await gui({t:'sansang'});
-    setTimeout(()=>{if(!daOffer&&!xong)ket(false,'Không nhận được cuộc gọi.')},60000);
-    setTimeout(()=>{if(!xong)ket(true,'Cuộc gọi đã quá 60 phút, tự kết thúc.')},3600000);
-  }else{
-    $('nut').hidden=false;$('doi').hidden=!minh.getVideoTracks().length;
-    if(khongCam&&khongMic)bao('Không dùng được camera và micro. Cho phép dùng camera và micro rồi gọi lại.');
-    else bao(khongCam?'Không mở được camera, chỉ gọi bằng tiếng. Đang gọi tivi…':'Đang gọi tivi…');
-    await dang('',await maHoa({lenh:'video',cuoc,luc:Date.now()}));
-    const l=++luocMoi;
-    for(let k=0;k<8&&!daOffer&&!xong&&l===luocMoi;k++){await gui({t:'moi'});await ngu(4000)}
-    if(!daOffer&&!xong&&l===luocMoi)ket(true,'Tivi chưa trả lời. Tivi có thể đang tắt, mất mạng, hoặc app Nhắc lớp trên tivi chưa cập nhật bản 2.7.');
-  }}
+    await gui(n,{t:'sansang'});
+    setTimeout(()=>{if(!n.daOffer&&!xong&&l===luot)ket(false,'Không nhận được cuộc gọi.')},60000);
+    setTimeout(()=>{if(!xong&&l===luot)ket(true,'Cuộc gọi đã quá 60 phút, tự kết thúc.')},3600000);
+    return}
+  $('nut').hidden=false;$('doi').hidden=!minh.getVideoTracks().length;
+  const t=ds.length>1?'Đang gọi '+ds.length+' tivi…':'Đang gọi tivi…';
+  if(khongCam&&khongMic)bao('Không dùng được camera và micro. Cho phép dùng camera và micro rồi gọi lại.');
+  else bao(khongCam?'Không mở được camera, chỉ gọi bằng tiếng. '+t:t);
+  await Promise.all(ds.map(n=>goiMot(n,l).catch(e=>loiNoi(n,e))))}
 
-async function ket(baoBen,thongBao){
-  if(xong)return;xong=true;luocMoi++;
-  if(baoBen&&kenh)try{await gui({t:'bye'})}catch(e){}
-  try{pc&&pc.close()}catch(e){}pc=null;
-  if(minh)minh.getTracks().forEach(t=>t.stop());
-  try{es&&es.close()}catch(e){}es=null;
-  try{khoaMH&&khoaMH.release()}catch(e){}
-  $('xa').srcObject=null;$('gan').srcObject=null;$('gan').hidden=$('nut').hidden=$('goc').hidden=true;
-  bao(thongBao||'Đã kết thúc cuộc gọi.');
-  if(TV){setTimeout(()=>{if(AND)AND.xong()},2500);return}
-  cuoc=moiCuoc();$('lai').hidden=false;$('dong').hidden=false}
-window.ketThuc=()=>ket(true);
-// Tivi nhan cuoc goi moi khi dang mo trang: tai lai trang voi ma cuoc goi moi.
-addEventListener('hashchange',()=>{if(location.hash.length>1)location.reload()});
-addEventListener('pagehide',()=>{if(!xong&&tinBye&&kenh)dang('v',tinBye,true).catch(()=>{})});
+addEventListener('hashchange',()=>{if(location.hash.length>1)location.reload()}); // tivi nhan cuoc goi moi khi dang mo trang
+addEventListener('pagehide',()=>{if(!xong)for(const n of ds)if(!n.het&&n.tinBye)dang(n,'v',n.tinBye,true).catch(()=>{})});
 
 $('ket').onclick=()=>ket(true);
 $('lai').onclick=()=>batDau().catch(loi);
@@ -160,11 +189,12 @@ $('mic').onclick=()=>{const t=minh&&minh.getAudioTracks()[0];if(!t)return;t.enab
 $('cam').onclick=()=>{const t=minh&&minh.getVideoTracks()[0];if(!t)return;t.enabled=!t.enabled;$('cam').textContent=t.enabled?'Tắt camera':'Bật camera';$('cam').classList.toggle('tat',!t.enabled)};
 $('doi').onclick=async()=>{const cu=minh&&minh.getVideoTracks()[0];if(!cu)return;
   try{const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:matSau?'user':'environment',width:{ideal:640},height:{ideal:480}}}),moi=s.getVideoTracks()[0];
-    moi.enabled=cu.enabled;const g=pc&&pc.getSenders().find(x=>x.track===cu);if(g)await g.replaceTrack(moi);
+    moi.enabled=cu.enabled;
+    for(const n of ds){const g=n.pc&&n.pc.getSenders().find(x=>x.track===cu);if(g)await g.replaceTrack(moi)}
     minh.removeTrack(cu);cu.stop();minh.addTrack(moi);$('gan').srcObject=minh;matSau=!matSau;$('gan').classList.toggle('sau',matSau)}
-  catch(e){bao('Không đổi được camera.');setTimeout(()=>{if(!xong&&noi)bao('')},2500)}};
+  catch(e){bao('Không đổi được camera.');setTimeout(()=>{if(!xong)bao('')},2500)}};
 
 // Tivi va app Nhac lop tren dien thoai tu goi ngay; trinh duyet iPhone can mot lan cham de duoc bat tieng.
-if(TV||q.get('tu')==='1')batDau().catch(loi);else{bao(ma?'':'Chưa ghép với tivi. Mở trang Nhắc lớp, nhập mã tivi trước.');$('bat').hidden=!ma;$('dong').hidden=!!ma}
+if(TV||q.get('tu')==='1')batDau().catch(loi);else{bao(dsMa.length?'':'Chưa ghép với tivi. Mở trang Nhắc lớp, nhập mã tivi trước.');$('bat').hidden=!dsMa.length;$('dong').hidden=!!dsMa.length}
 }
 </script></body></html>
