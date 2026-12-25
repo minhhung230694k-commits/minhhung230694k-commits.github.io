@@ -33,6 +33,12 @@ button.tat{background:#555;color:#fff}#ket,#dong{background:#c9241c;color:#fff}
 const $=i=>document.getElementById(i),MC='https://ntfy.sh/',E=new TextEncoder(),D=new TextDecoder();
 const b64=u=>{let s='';for(const x of u)s+=String.fromCharCode(x);return btoa(s)},un=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),ngu=ms=>new Promise(r=>setTimeout(r,ms));
 const ICE=[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']},{urls:'stun:stun.cloudflare.com:3478'}];
+// May chu cap ve TURN (Apps Script + Cloudflare): giup goi duoc khi dien thoai va tivi o hai mang khac nhau.
+const MAY_TURN='';
+let iceDung=ICE;
+async function layIce(){if(!MAY_TURN)return;try{const c=new AbortController(),h=setTimeout(()=>c.abort(),7000);
+  const r=await fetch(MAY_TURN,{signal:c.signal,redirect:'follow'});clearTimeout(h);const j=await r.json();
+  if(j&&j.ok&&Array.isArray(j.iceServers)&&j.iceServers.length)iceDung=ICE.concat(j.iceServers)}catch(e){}}
 const ANH='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 const q=new URLSearchParams(location.hash.slice(1));
 history.replaceState(null,'',location.pathname); // khong de ma ghep noi tren thanh dia chi
@@ -92,8 +98,8 @@ async function layMay(){
   khongCam=khongMic=true;return new MediaStream()}
 
 function taoPC(n){
-  const pc=n.pc=new RTCPeerConnection({iceServers:ICE});
-  pc.ontrack=e=>{const s=e.streams[0]||new MediaStream([e.track]);if(n.v.srcObject!==s){n.v.srcObject=s;n.v.play().catch(()=>{bao('Chạm vào màn hình để nghe tiếng');document.body.addEventListener('click',()=>{ds.forEach(x=>x.v&&x.v.play().catch(()=>{}));bao('')},{once:true})})}};
+  const pc=n.pc=new RTCPeerConnection({iceServers:iceDung});
+  pc.ontrack=e=>{const s=e.streams[0]||new MediaStream([e.track]);if(n.v.srcObject!==s){n.v.srcObject=s;n.v.play().catch(er=>{if(!er||er.name!=='NotAllowedError'||xong)return;bao('Chạm vào màn hình để nghe tiếng');document.body.addEventListener('click',()=>{ds.forEach(x=>x.v&&x.v.play().catch(()=>{}));bao('')},{once:true})})}};
   pc.onconnectionstatechange=()=>{if(n.pc!==pc)return;const s=pc.connectionState;
     if(s==='connected'){n.noi=true;bao('');nhan(n,n.nocam?'tivi không có camera, chỉ nghe tiếng':'');if(TV){$('goc').hidden=false;setTimeout(()=>$('goc').hidden=true,12000)}}
     if(s==='failed')hetNoi(n,true,n.noi?'Mất kết nối.':'Không kết nối được. Mạng đang chặn cuộc gọi. Thử cho điện thoại dùng wifi hoặc 4G khác rồi gọi lại.');
@@ -162,7 +168,7 @@ async function batDau(){
   xong=false;const l=++luot;
   ds=dsMa.map((m,i)=>taoNoi(m,dsTen[i]));veLuoi();
   bao('Đang mở camera và micro…');
-  minh=await layMay();
+  [minh]=await Promise.all([layMay(),layIce()]);
   if(minh.getVideoTracks().length){$('gan').srcObject=minh;$('gan').hidden=false}
   try{khoaMH=await navigator.wakeLock.request('screen')}catch(e){}
   for(const n of ds){await moKenh(n);n.tinBye=(await dongGoi(n,{t:'bye'}))[0];nghe(n)}
