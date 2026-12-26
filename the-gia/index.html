@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Thẻ giá bám vật</title>
+<style>
+:root{--bg:#17191c;--panel:#212429;--line:#363b42;--text:#f1efe9;--dim:#a9adb3;--cream:#fbf3d6;--ink:#2a2116;--red:#d8432f;--ok:#7cc48a}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+#bar{display:none}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 "Segoe UI",system-ui,sans-serif;height:100vh;display:grid;grid-template-columns:1fr 330px;overflow:hidden}
+body.clean{grid-template-columns:1fr}
+body.clean aside{display:none}
+#stage{position:relative;display:flex;align-items:center;justify-content:center;background:#0c0d0f;min-width:0;min-height:0}
+#out{max-width:100%;max-height:100vh;display:block;touch-action:none;cursor:crosshair}
+#start{position:absolute;inset:0;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;text-align:center;padding:24px;background:#0c0d0f}
+#start h1{font-size:30px;margin:0;font-weight:650;text-wrap:balance}
+#start p{margin:0;color:var(--dim);max-width:46ch}
+#start .row{justify-content:center;margin-top:8px}
+aside{background:var(--panel);border-left:1px solid var(--line);padding:18px;overflow-y:auto;display:flex;flex-direction:column;gap:18px}
+textarea{resize:vertical;min-height:84px}
+section{display:flex;flex-direction:column;gap:10px}
+h2{font-size:15px;margin:0;font-weight:650}
+label{display:flex;flex-direction:column;gap:4px;color:var(--dim);font-size:13px}
+label.chk{flex-direction:row;align-items:center;gap:9px;font-size:14px;color:var(--text)}
+input[type=text],select,textarea{font:inherit;font-size:15px;color:var(--text);background:#16181b;border:1px solid var(--line);border-radius:7px;padding:8px 10px;width:100%}
+input[type=range]{width:100%;accent-color:var(--cream)}
+input[type=checkbox]{width:17px;height:17px;accent-color:var(--cream)}
+button{font:inherit;font-weight:600;color:var(--text);background:#30353c;border:1px solid var(--line);border-radius:7px;padding:9px 14px;cursor:pointer}
+button:hover{background:#3b4149}
+button:disabled{opacity:.45;cursor:default}
+button.main{background:var(--cream);color:var(--ink);border-color:var(--cream)}
+button.main:hover{background:#fff9e4}
+button.rec{background:var(--red);border-color:var(--red);color:#fff}
+:focus-visible{outline:2px solid var(--cream);outline-offset:2px}
+#mHear[aria-pressed=true]{background:var(--cream);color:var(--ink)}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+#tabs button{padding:6px 12px}
+#tabs button[aria-pressed=true]{background:var(--cream);color:var(--ink)}
+#msg{padding:10px 12px;border-radius:7px;background:#16181b;border-left:4px solid var(--dim);font-size:14px;min-height:62px}
+#msg.ok{border-color:var(--ok)}#msg.lost{border-color:var(--red)}
+.note{color:var(--dim);font-size:13px;margin:0}
+kbd{background:#16181b;border:1px solid var(--line);border-radius:4px;padding:0 5px;font:inherit;font-size:12px}
+@media(max-width:820px){body{grid-template-columns:1fr;grid-template-rows:auto 1fr;height:auto;overflow:auto}#stage{min-height:56vw;position:sticky;top:0;z-index:2}#out{max-height:58vh}#start{position:static}aside{border-left:0;overflow:visible}input[type=text],select,textarea{font-size:16px}body.clean #stage{height:100vh}body.clean #out{max-height:100vh}.keys{display:none}#stage{flex-direction:column}#bar{display:flex;gap:8px;padding:8px;width:100%}#bar button{flex:1;padding:11px 4px;font-size:14px;min-height:44px}button{min-height:44px}}
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="out" width="1280" height="720" hidden></canvas>
+  <div id="bar" hidden><button class="rec" id="mRec">Quay</button><button id="mHear" aria-pressed="false">Nghe</button><button id="mFlip">Đổi camera</button></div>
+  <div id="start">
+    <h1>Thẻ giá bám vật</h1>
+    <p>Bật camera, khoanh món đồ trên hình, thẻ giá sẽ bám theo món đó ngay trên hình.</p>
+    <p>Hình ảnh chỉ xử lý trên máy bạn. Riêng khi bật “Nghe lời nói”, trình duyệt gửi tiếng lên dịch vụ của Google hoặc hãng trình duyệt để chuyển thành chữ.</p>
+    <div class="row"><button class="main" id="bCam">Bật camera</button><button id="bFile">Mở clip có sẵn</button></div>
+    <p id="err" role="alert" style="color:#ff9b8c"></p>
+  </div>
+</div>
+<aside>
+  <div id="msg" role="status">Bật camera hoặc mở clip để bắt đầu.</div>
+  <section>
+    <h2>Thẻ</h2>
+    <div class="row" id="tabs"></div>
+    <label>Dòng nhỏ<input type="text" id="fName" maxlength="28"></label>
+    <label>Dòng to<input type="text" id="fPrice" maxlength="20"></label>
+    <label>Kiểu thẻ<select id="fStyle"><option value="cream">Kem</option><option value="red">Đỏ giảm giá</option><option value="dark">Đen</option></select></label>
+    <label>Cỡ thẻ<input type="range" id="fSize" min="0.6" max="1.8" step="0.05"></label>
+    <div class="row"><button id="bClear">Bỏ bám</button><button id="bSnd">Nghe thử tiếng</button></div>
+    <p class="note">Kéo thẻ để đổi chỗ đặt thẻ quanh món đồ.</p>
+  </section>
+  <section>
+    <h2>Lời nói thành chữ</h2>
+    <button id="bHear" aria-pressed="false">Bật nghe lời nói</button>
+    <p class="note" id="heard">Nói “hai mươi ba nghìn nhân năm”, phép tính và kết quả hiện lên hình.</p>
+    <label>Hoặc gõ phép tính rồi Enter<input type="text" id="fCalc" placeholder="23.000 x 5"></label>
+    <label>Thẻ soạn sẵn: mỗi dòng “từ khóa = nội dung”<textarea id="fCards" spellcheck="false"></textarea></label>
+    <p class="note">Khi bạn nói trúng từ khóa, nội dung sau dấu = sẽ hiện lên.</p>
+    <label class="chk"><input type="checkbox" id="cSub">Hiện phụ đề lời nói</label>
+    <label>Vị trí bảng<select id="fSide"><option value="r">Bên phải</option><option value="l">Bên trái</option></select></label>
+    <div class="row"><button id="bWipe">Xóa bảng trên hình</button></div>
+  </section>
+  <section>
+    <h2>Quay video</h2>
+    <button class="rec" id="bRec" disabled>Bắt đầu quay</button>
+    <label class="chk"><input type="checkbox" id="cTing" checked>Tiếng “ting” khi thẻ hiện</label>
+    <label class="chk"><input type="checkbox" id="cMic" checked>Thu tiếng (micro hoặc clip)</label>
+  </section>
+  <section>
+    <h2>Hình</h2>
+    <label id="lCam">Camera<select id="fCam"></select></label>
+    <label class="chk"><input type="checkbox" id="cMir">Lật gương</label>
+    <div class="row"><button id="bFlip">Đổi camera trước/sau</button><button id="bCam2">Dùng camera</button><button id="bFile2">Mở clip khác</button></div>
+    <p class="note keys"><kbd>H</kbd> ẩn/hiện bảng này khi livestream. <kbd>R</kbd> quay/dừng. <kbd>F</kbd> toàn màn hình.</p>
+  </section>
+</aside>
+<input type="file" id="file" accept="video/*" hidden>
+<video id="vid" playsinline muted hidden></video>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const TOUCH=matchMedia("(pointer:coarse)").matches;
+/* ---------- FFT 64x64 ---------- */
+const N=64,NN=N*N,LOG=6;
+const COS=new Float32Array(N/2),SIN=new Float32Array(N/2),REV=new Uint8Array(N);
+for(let i=0;i<N/2;i++){COS[i]=Math.cos(2*Math.PI*i/N);SIN[i]=Math.sin(2*Math.PI*i/N)}
+for(let i=0;i<N;i++){let r=0;for(let b=0;b<LOG;b++)if(i>>b&1)r|=1<<(LOG-1-b);REV[i]=r}
+function fft1(re,im,o,s,inv){
+  for(let i=0;i<N;i++){const j=REV[i];if(j>i){const a=o+i*s,b=o+j*s;let t=re[a];re[a]=re[b];re[b]=t;t=im[a];im[a]=im[b];im[b]=t}}
+  for(let len=2;len<=N;len<<=1){const h=len>>1,st=N/len;
+    for(let k=0;k<h;k++){const wr=COS[k*st],wi=inv?SIN[k*st]:-SIN[k*st];
+      for(let i=k;i<N;i+=len){const a=o+i*s,b=a+h*s,xr=re[b]*wr-im[b]*wi,xi=re[b]*wi+im[b]*wr;
+        re[b]=re[a]-xr;im[b]=im[a]-xi;re[a]+=xr;im[a]+=xi}}}
+}
+function fft2(re,im,inv){for(let y=0;y<N;y++)fft1(re,im,y*N,1,inv);for(let x=0;x<N;x++)fft1(re,im,x,N,inv);
+  if(inv)for(let i=0;i<NN;i++){re[i]/=NN;im[i]/=NN}}
+/* ---------- Bộ bám: bộ lọc tương quan nhiều kênh ---------- */
+const CH=5,PAD=2.2,LAMBDA=0.01*NN;
+const HANN=new Float32Array(NN),GR=new Float32Array(NN),GI=new Float32Array(NN);
+for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+  HANN[y*N+x]=.25*(1-Math.cos(2*Math.PI*x/(N-1)))*(1-Math.cos(2*Math.PI*y/(N-1)));
+  const dx=x<N/2?x:x-N,dy=y<N/2?y:y-N;GR[y*N+x]=Math.exp(-(dx*dx+dy*dy)/(2*2*2))}
+fft2(GR,GI,false);
+const newC=()=>Array.from({length:CH},()=>[new Float32Array(NN),new Float32Array(NN)]);
+const F=newC(),pr=new Float32Array(NN),pg=new Float32Array(NN),pb=new Float32Array(NN),L=new Float32Array(NN),RR=new Float32Array(NN),RI=new Float32Array(NN);
+function norm(a,floor){let m=0;for(let i=0;i<NN;i++)m+=a[i];m/=NN;let v=0;for(let i=0;i<NN;i++){const d=a[i]-m;v+=d*d}
+  const s=1/(Math.sqrt(v/NN)+floor);for(let i=0;i<NN;i++)a[i]=(a[i]-m)*s*HANN[i]}
+function features(img,cx,cy,sw,sh){
+  const W=img.width,H=img.height,d=img.data;
+  for(let y=0,i=0;y<N;y++){
+    let fy=cy+((y+.5)/N-.5)*sh-.5;fy=fy<0?0:fy>H-1.001?H-1.001:fy;const y0=fy|0,ty=fy-y0;
+    for(let x=0;x<N;x++,i++){
+      let fx=cx+((x+.5)/N-.5)*sw-.5;fx=fx<0?0:fx>W-1.001?W-1.001:fx;const x0=fx|0,tx=fx-x0;
+      const p=(y0*W+x0)*4,q=p+W*4,a=(1-tx)*(1-ty),b=tx*(1-ty),c=(1-tx)*ty,e=tx*ty;
+      const r=d[p]*a+d[p+4]*b+d[q]*c+d[q+4]*e,g=d[p+1]*a+d[p+5]*b+d[q+1]*c+d[q+5]*e,l=d[p+2]*a+d[p+6]*b+d[q+2]*c+d[q+6]*e;
+      pr[i]=r;pg[i]=g;pb[i]=l;L[i]=Math.log(1+.3*r+.59*g+.11*l)}}
+  const f=F;
+  for(let y=0,i=0;y<N;y++)for(let x=0;x<N;x++,i++){
+    f[0][0][i]=L[i];
+    f[1][0][i]=L[x<N-1?i+1:i]-L[x?i-1:i];
+    f[2][0][i]=L[y<N-1?i+N:i]-L[y?i-N:i];
+    f[3][0][i]=pr[i]-pg[i];f[4][0][i]=(pr[i]+pg[i])/2-pb[i]}
+  norm(f[0][0],.1);norm(f[1][0],.05);norm(f[2][0],.05);norm(f[3][0],8);norm(f[4][0],8);
+  for(const c of f){c[1].fill(0);fft2(c[0],c[1],false)}
+}
+class Model{
+  constructor(){this.A=newC();this.B=new Float32Array(NN);this.n=0}
+  learn(lr){ // học từ F hiện tại
+    if(!this.n)lr=1;const k=1-lr;this.B.forEach((v,i,b)=>b[i]=v*k);
+    for(let c=0;c<CH;c++){const [fr,fi]=F[c],[ar,ai]=this.A[c],B=this.B;
+      for(let i=0;i<NN;i++){ar[i]=ar[i]*k+lr*(GR[i]*fr[i]+GI[i]*fi[i]);ai[i]=ai[i]*k+lr*(GI[i]*fr[i]-GR[i]*fi[i]);
+        B[i]+=lr*(fr[i]*fr[i]+fi[i]*fi[i])}}
+    this.n++}
+  copy(){const m=new Model();for(let c=0;c<CH;c++){m.A[c][0].set(this.A[c][0]);m.A[c][1].set(this.A[c][1])}m.B.set(this.B);m.n=this.n;return m}
+  respond(){ // trả về đỉnh, độ lệch (đơn vị ô) và độ tin cậy
+    RR.fill(0);RI.fill(0);
+    for(let c=0;c<CH;c++){const [zr,zi]=F[c],[ar,ai]=this.A[c];
+      for(let i=0;i<NN;i++){RR[i]+=ar[i]*zr[i]-ai[i]*zi[i];RI[i]+=ar[i]*zi[i]+ai[i]*zr[i]}}
+    for(let i=0;i<NN;i++){const s=1/(this.B[i]+LAMBDA);RR[i]*=s;RI[i]*=s}
+    fft2(RR,RI,true);
+    let m=-1e9,mi=0;for(let i=0;i<NN;i++)if(RR[i]>m){m=RR[i];mi=i}
+    const px=mi%N,py=mi/N|0;let s=0,s2=0,n=0;
+    for(let y=0;y<N;y++){let ddy=Math.abs(y-py);ddy=Math.min(ddy,N-ddy);
+      for(let x=0;x<N;x++){let ddx=Math.abs(x-px);ddx=Math.min(ddx,N-ddx);if(ddx<=6&&ddy<=6)continue;const v=RR[y*N+x];s+=v;s2+=v*v;n++}}
+    const mean=s/n,sd=Math.sqrt(Math.max(1e-12,s2/n-mean*mean));
+    const at=(x,y)=>RR[((y+N)%N)*N+(x+N)%N];
+    const sub=(a,b,c)=>{const d=a-2*b+c;return Math.abs(d)<1e-9?0:Math.max(-.5,Math.min(.5,.5*(a-c)/d))};
+    const dx=(px<N/2?px:px-N)+sub(at(px-1,py),m,at(px+1,py)),dy=(py<N/2?py:py-N)+sub(at(px,py-1),m,at(px,py+1));
+    return{dx,dy,peak:m,psr:(m-mean)/sd}}
+}
+function hist(img,cx,cy,w,h){const H=new Float32Array(216),W=img.width,d=img.data;let n=0;
+  for(let j=0;j<20;j++)for(let i=0;i<20;i++){const x=Math.round(cx+((i+.5)/20-.5)*w*.75),y=Math.round(cy+((j+.5)/20-.5)*h*.75);
+    if(x<0||y<0||x>=W||y>=img.height)continue;const p=(y*W+x)*4;H[(d[p]/43|0)*36+(d[p+1]/43|0)*6+(d[p+2]/43|0)]++;n++}
+  // làm mềm nhẹ để đỡ nhạy với ánh sáng
+  for(let i=0;i<216;i++)H[i]=(H[i]+.02)/(n+4.32);return H}
+const sim=(a,b)=>{let s=0;for(let i=0;i<216;i++)s+=Math.sqrt(a[i]*b[i]);return s};
+const T_LOST=6.5,T_LEARN=9,T_FOUND=10;
+class Tracker{
+  constructor(img,x,y,w,h){Object.assign(this,{x,y,w,h,w0:w,h0:h,s:1,lost:false,bad:0,psr:99,scan:null,age:0,f:0});
+    features(img,x,y,w*PAD,h*PAD);this.m=new Model();this.m.learn(1);this.anchor=this.m.copy();this.h1=hist(img,x,y,w,h)}
+  probe(img,model,x,y,s){const sw=this.w0*s*PAD,sh=this.h0*s*PAD;features(img,x,y,sw,sh);const r=model.respond();
+    return{x:x+r.dx*sw/N,y:y+r.dy*sh/N,s,psr:r.psr,peak:r.peak}}
+  step(img){
+    if(this.lost)return this.search(img);
+    let r=this.probe(img,this.m,this.x,this.y,this.s);
+    if(r.psr<T_LEARN){ // vật đi nhanh: dò thêm xung quanh
+      const ox=this.w0*this.s*.8,oy=this.h0*this.s*.8;
+      for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]]){const q=this.probe(img,this.m,this.x+a*ox,this.y+b*oy,this.s);
+        if(q.psr>r.psr+1.5)r=q}}
+    // tinh chỉnh cỡ
+    let best=this.probe(img,this.m,r.x,r.y,this.s);if(best.psr<r.psr-2)best=r;
+    const base=best;this.f++;
+    for(const k of [1.03,1/1.03]){const s=Math.max(.35,Math.min(3,this.s*k)),q=this.probe(img,this.m,base.x,base.y,s);if(q.peak>best.peak*1.004&&q.psr>base.psr*.95)best=q}
+    this.psr=best.psr;
+    const out=best.x<-this.w*.2||best.y<-this.h*.2||best.x>img.width+this.w*.2||best.y>img.height+this.h*.2;
+    const col=sim(this.h1,hist(img,best.x,best.y,this.w0*best.s,this.h0*best.s));this.col=col;
+    if(best.psr<T_LOST||col<.45||out){if(++this.bad>=5||out){this.lost=true;this.scan=null}return}
+    this.bad=0;this.x=best.x;this.y=best.y;this.s=best.s;this.w=this.w0*this.s;this.h=this.h0*this.s;
+    if(best.psr>T_LEARN&&col>.6){features(img,this.x,this.y,this.w*PAD,this.h*PAD);this.m.learn(.025);
+      if(this.age<20){this.anchor.learn(.05);this.age++}}
+  }
+  search(img){
+    if(!this.scan){const dx=this.w*.8,dy=this.h*.8;this.scan=[];
+      for(let y=this.h*.4;y<img.height;y+=dy)for(let x=this.w*.4;x<img.width;x+=dx)this.scan.push([x,y,(x-this.x)**2+(y-this.y)**2]);
+      this.scan.sort((a,b)=>b[2]-a[2]);this.pass=((this.pass??-1)+1)%3}
+    const s=Math.max(.35,Math.min(3,this.s*[1,1.25,.8][this.pass]));
+    const t0=performance.now();
+    while(this.scan.length&&performance.now()-t0<14){const [x,y]=this.scan.pop();
+      let q=this.probe(img,this.anchor,x,y,s);if(q.psr<T_LOST)continue;
+      q=this.probe(img,this.anchor,q.x,q.y,s);if(q.psr<T_FOUND)continue;
+      if(q.x<0||q.y<0||q.x>img.width||q.y>img.height)continue;
+      if(sim(this.h1,hist(img,q.x,q.y,this.w0*s,this.h0*s))<.68)continue;
+      this.x=q.x;this.y=q.y;this.s=s;this.w=this.w0*s;this.h=this.h0*s;this.lost=false;this.bad=0;this.psr=q.psr;this.m=this.anchor.copy();this.scan=null;return}
+    if(!this.scan.length)this.scan=null}
+}
+class Smooth{ // lọc rung: đứng yên thì mượt, đi nhanh thì bám sát
+  constructor(min,beta){this.min=min;this.beta=beta;this.v=null;this.d=0}
+  a(c,dt){const t=1/(2*Math.PI*c);return 1/(1+t/dt)}
+  go(v,dt){if(this.v===null)return this.v=v;const d=(v-this.v)/dt;this.d+=(d-this.d)*this.a(1.5,dt);
+    this.v+=(v-this.v)*this.a(this.min+this.beta*Math.abs(this.d),dt);return this.v}
+}
+/* ---------- Trạng thái ---------- */
+const vid=$("vid"),out=$("out"),cx=out.getContext("2d"),work=document.createElement("canvas"),wx=work.getContext("2d",{willReadFrequently:true});
+const DEF=[["Cà phê muối","23.000 đ","cream"],["Món thứ hai","50.000 đ","red"],["Món thứ ba","99.000 đ","dark"]];
+let items=DEF.map(d=>({name:d[0],price:d[1],style:d[2],size:1,ox:-.24,oy:-.17,tr:null,show:0}));
+let cur=0,live=false,mode="",img=null,drag=null,lastT=0,camStream=null,rec=null,wantMir=true;
+try{const s=JSON.parse(localStorage.getItem("the-gia")||"null");if(s)s.forEach((v,i)=>items[i]&&Object.assign(items[i],v))}catch(e){}
+const save=()=>{try{localStorage.setItem("the-gia",JSON.stringify(items.map(({name,price,style,size,ox,oy})=>({name,price,style,size,ox,oy}))))}catch(e){}};
+/* ---------- Âm thanh ---------- */
+let ac=null,recDest=null,srcNode=null,clipNode=null,srcGain=null;
+function audio(){if(!ac){ac=new AudioContext();recDest=ac.createMediaStreamDestination();srcGain=ac.createGain();srcGain.connect(recDest)}ac.resume();return ac}
+function ting(){const a=audio(),t=a.currentTime;
+  for(const [f,d,g] of [[1568,0,.22],[2349,.07,.2],[4698,.07,.05]]){const o=a.createOscillator(),v=a.createGain();o.frequency.value=f;
+    v.gain.setValueAtTime(0,t+d);v.gain.linearRampToValueAtTime(g,t+d+.005);v.gain.exponentialRampToValueAtTime(.0005,t+d+.7);
+    o.connect(v);v.connect(a.destination);v.connect(recDest);o.start(t+d);o.stop(t+d+.75)}}
+/* ---------- Nguồn hình ---------- */
+function ready(){
+  const k=Math.min(1,1280/vid.videoWidth,1280/vid.videoHeight);
+  out.width=Math.round(vid.videoWidth*k/2)*2;out.height=Math.round(vid.videoHeight*k/2)*2;
+  const q=640/Math.max(out.width,out.height);work.width=Math.round(out.width*q);work.height=Math.round(out.height*q);
+  items.forEach(i=>{i.tr=null;i.show=0});
+  $("start").hidden=true;out.hidden=false;$("bar").hidden=false;keepAwake();$("bRec").disabled=false;$("lCam").hidden=mode!=="cam";$("cMir").checked=mode==="cam"&&wantMir;
+  if(!live){live=true;next()}
+}
+function fail(t){$("err").textContent=t;say(t,"lost")}
+function stopCam(){if(camStream){camStream.getTracks().forEach(t=>t.stop());camStream=null}if(srcNode){srcNode.disconnect();srcNode=null}}
+let facing="user";
+async function startCam(id){
+  if(rec)return fail("Dừng quay trước khi đổi nguồn hình.");
+  if(!navigator.mediaDevices?.getUserMedia)return fail("Chỗ này không mở được camera. Nếu đang mở trong Zalo hoặc Facebook, chọn “Mở bằng trình duyệt” để sang Chrome hoặc Safari.");
+  const v={width:{ideal:1280},height:{ideal:720},frameRate:{ideal:30}};if(id)v.deviceId={exact:id};else v.facingMode=facing;
+  stopCam();let s;
+  try{s=await navigator.mediaDevices.getUserMedia({video:v,audio:$("cMic").checked&&{echoCancellation:true}})}
+  catch(e){try{s=await navigator.mediaDevices.getUserMedia({video:v})}
+    catch(e2){return fail(e2.name==="NotAllowedError"?"Camera đang bị chặn. Bấm biểu tượng camera hoặc ổ khóa cạnh thanh địa chỉ, chọn Cho phép rồi thử lại.":e2.name==="NotFoundError"?"Không tìm thấy camera nào. Cắm webcam rồi thử lại.":"Không mở được camera. Zalo, Zoom hoặc phần mềm khác có thể đang dùng, hãy tắt đi rồi thử lại.")}}
+  camStream=s;mode="cam";vid.pause();vid.removeAttribute("src");vid.srcObject=s;vid.muted=true;vid.loop=false;
+  await vid.play();audio();if(s.getAudioTracks().length){srcNode=ac.createMediaStreamSource(s);srcNode.connect(srcGain)}
+  const cams=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==="videoinput"),set=s.getVideoTracks()[0].getSettings(),now=set.deviceId;wantMir=set.facingMode!=="environment";
+  $("fCam").replaceChildren(...cams.map((c,i)=>new Option(c.label||"Camera "+(i+1),c.deviceId,false,c.deviceId===now)));
+  $("err").textContent="";ready()}
+let clipUrl="";
+async function startClip(f){
+  if(rec)return fail("Dừng quay trước khi đổi nguồn hình.");
+  stopCam();mode="clip";vid.srcObject=null;if(clipUrl)URL.revokeObjectURL(clipUrl);vid.src=clipUrl=URL.createObjectURL(f);vid.loop=true;vid.muted=false;
+  audio();if(!clipNode){clipNode=ac.createMediaElementSource(vid);clipNode.connect(srcGain);clipNode.connect(ac.destination)}
+  try{await vid.play()}catch(e){return fail("Không đọc được clip này. Hãy đổi sang MP4 (H.264) rồi thử lại.")}
+  $("err").textContent="";ready()}
+/* ---------- Vòng lặp ---------- */
+function next(){if(vid.requestVideoFrameCallback&&!vid.paused)vid.requestVideoFrameCallback(frame);else requestAnimationFrame(frame)}
+function frame(){
+  next();if(!vid.videoWidth)return;
+  const now=performance.now(),dt=Math.min(.1,Math.max(.005,(now-lastT)/1000));lastT=now;
+  if(!rec&&Math.abs(vid.videoWidth/vid.videoHeight-out.width/out.height)>.02)ready(); // xoay điện thoại
+  const W=out.width,H=out.height;
+  cx.save();if($("cMir").checked){cx.translate(W,0);cx.scale(-1,1)}cx.drawImage(vid,0,0,W,H);cx.restore();
+  wx.drawImage(out,0,0,work.width,work.height);img=wx.getImageData(0,0,work.width,work.height);
+  const k=W/work.width;
+  for(const it of items){const t=it.tr;if(!t)continue;
+    if(it.fresh)it.fresh=false;else t.step(img);
+    if(t.lost){it.show=Math.max(0,it.show-dt*6);if(!it.show){it.sx=null;it.rang=false}}
+    else{if(!it.sx||it.was){it.sx=new Smooth(1.6,.02);it.sy=new Smooth(1.6,.02);it.tx=null}
+      it.px=it.sx.go(t.x*k,dt);it.py=it.sy.go(t.y*k,dt);it.show=Math.min(1,it.show+dt*4);
+      if(!it.rang){it.rang=true;if($("cTing").checked)ting()}}
+    it.was=t.lost;
+    if(it.show>0&&it.px!=null)drawTag(it,W,H,dt)}
+  drawBoard(W,H,now);
+  if(drag?.kind==="box"&&drag.moved&&!rec){const b=boxOf(drag);cx.strokeStyle="#fbf3d6";cx.lineWidth=2.5;cx.setLineDash([8,6]);cx.strokeRect(b.x,b.y,b.w,b.h);cx.setLineDash([])}
+  status()}
+const STY={cream:["#fbf3d6","#2a2116","#2a2116"],red:["#d8432f","#fff","#ffe08a"],dark:["#1d1f23","#f4f1e8","#ffd166"]};
+function drawTag(it,W,H,dt){
+  const [bg,fg,big]=STY[it.style]||STY.cream,u=Math.min(W,H)/720*it.size*1.15;
+  const e=it.show,p=e<1?1+2.2*Math.pow(e-1,3)+1.2*Math.pow(e-1,2):1; // nảy nhẹ khi hiện
+  cx.font=`600 ${17*u}px "Segoe UI",system-ui,sans-serif`;const a=cx.measureText(it.name.toUpperCase()).width;
+  cx.font=`800 ${34*u}px "Segoe UI",system-ui,sans-serif`;const b=cx.measureText(it.price).width;
+  const tw=Math.max(a,b)+34*u,th=(it.name&&it.price?76:54)*u,nose=30*u,full=tw+nose;
+  // đích của thẻ: chỗ xỏ dây lệch khỏi vật, thẻ đi trễ một chút cho tự nhiên
+  const left=it.ox<0,gx=it.px+it.ox*H,gy=it.py+it.oy*H;
+  if(it.tx==null){it.tx=gx;it.ty=gy}const q=1-Math.exp(-dt*14);it.tx+=(gx-it.tx)*q;it.ty+=(gy-it.ty)*q;
+  const m=8*u;let hx=it.tx,hy=Math.max(th/2+m,Math.min(H-th/2-m,it.ty));
+  hx=left?Math.max(full-13*u+m,Math.min(W-m,hx)):Math.max(m,Math.min(W-full+13*u-m,hx));
+  cx.save();cx.globalAlpha=Math.min(1,e*2);
+  cx.strokeStyle=cx.fillStyle="#ffe45c";cx.lineWidth=2.6*u;cx.shadowColor="rgba(0,0,0,.55)";cx.shadowBlur=5*u;
+  const ex=hx+(it.px-hx)*Math.max(0,Math.min(1,p)),ey=hy+(it.py-hy)*Math.max(0,Math.min(1,p));
+  cx.beginPath();cx.moveTo(hx,hy);cx.lineTo(ex,ey);cx.stroke();
+  cx.beginPath();cx.arc(ex,ey,5*u,0,7);cx.fill();cx.beginPath();cx.arc(ex,ey,10*u,0,7);cx.stroke();
+  cx.translate(hx,hy);cx.scale(p,p);cx.shadowColor="rgba(0,0,0,.4)";cx.shadowBlur=14*u;cx.shadowOffsetY=4*u;
+  const d=left?-1:1,x0=-13*u*d,r=9*u;cx.fillStyle=bg;
+  cx.beginPath();cx.moveTo(x0,0);cx.lineTo(x0+d*nose,-th/2);cx.arcTo(x0+d*full,-th/2,x0+d*full,th/2,r);cx.arcTo(x0+d*full,th/2,x0,th/2,r);cx.lineTo(x0+d*nose,th/2);cx.closePath();cx.fill();
+  cx.shadowColor="transparent";cx.fillStyle=fg;cx.beginPath();cx.arc(d*3*u,0,6*u,0,7);cx.fill();cx.fillStyle="#ffe45c";cx.beginPath();cx.arc(d*3*u,0,3*u,0,7);cx.fill();
+  const tx=left?x0-full+17*u:x0+nose+10*u;cx.textAlign="left";cx.textBaseline="middle";cx.fillStyle=fg;
+  cx.font=`600 ${17*u}px "Segoe UI",system-ui,sans-serif`;if(it.name)cx.fillText(it.name.toUpperCase(),tx,it.price?-19*u:0);
+  cx.fillStyle=big;cx.font=`800 ${34*u}px "Segoe UI",system-ui,sans-serif`;if(it.price)cx.fillText(it.price,tx,it.name?13*u:0);
+  cx.restore();
+  const xa=hx+x0,xb=hx+x0+d*full;it.rect=[Math.min(xa,xb),hy-th/2,Math.abs(xb-xa),th]}
+/* ---------- Chuột ---------- */
+const pos=e=>{const r=out.getBoundingClientRect();return[(e.clientX-r.left)*out.width/r.width,(e.clientY-r.top)*out.height/r.height]};
+const boxOf=d=>({x:Math.min(d.x0,d.x1),y:Math.min(d.y0,d.y1),w:Math.abs(d.x1-d.x0),h:Math.abs(d.y1-d.y0)});
+out.onpointerdown=e=>{const [x,y]=pos(e);out.setPointerCapture(e.pointerId);
+  for(let i=0;i<items.length;i++){const t=items[i],r=t.rect;if(t.tr&&t.show>0&&r&&x>=r[0]&&x<=r[0]+r[2]&&y>=r[1]&&y<=r[1]+r[3]){cur=i;form();drag={kind:"tag",it:t,x,y,ox:t.ox,oy:t.oy};return}}
+  drag={kind:"box",x0:x,y0:y,x1:x,y1:y,moved:false}};
+out.onpointermove=e=>{if(!drag)return;const [x,y]=pos(e);
+  if(drag.kind==="tag"){const H=out.height;drag.it.ox=Math.max(-1.2,Math.min(1.2,drag.ox+(x-drag.x)/H));drag.it.oy=Math.max(-.7,Math.min(.7,drag.oy+(y-drag.y)/H))}
+  else{drag.x1=x;drag.y1=y;if(Math.hypot(x-drag.x0,y-drag.y0)>8)drag.moved=true}};
+out.onpointerup=()=>{const d=drag;drag=null;if(!d)return;if(d.kind==="tag")return save();
+  let b=boxOf(d);const m=out.height*.05;if(!d.moved){const s=out.height*.2;b={x:d.x0-s/2,y:d.y0-s/2,w:s,h:s}}
+  if(b.w<m||b.h<m)return say("Khung nhỏ quá. Khoanh trọn món đồ, hoặc đưa món đồ lại gần camera hơn.","lost");
+  if(img)pick(items[cur],b)};
+out.onpointercancel=()=>drag=null;
+function pick(it,b){const k=work.width/out.width;it.tr=new Tracker(img,(b.x+b.w/2)*k,(b.y+b.h/2)*k,b.w*k,b.h*k);it.fresh=true;it.show=0;it.sx=null;it.px=null;it.rang=false}
+/* ---------- Bảng điều khiển ---------- */
+let msgT=0;
+function say(t,c){$("msg").textContent=t;$("msg").className=c||"";msgT=performance.now()+3500}
+function status(){if(performance.now()<msgT)return;const t=items[cur].tr;let m,c="";
+  if(!t)m=(TOUCH?"Dùng ngón tay":"Kéo chuột")+" khoanh trọn món đồ trên hình để gắn thẻ "+(cur+1)+".";
+  else if(t.lost){m="Mất dấu. Đưa món đồ về phía camera như lúc khoanh, thẻ sẽ tự bám lại. Không được thì khoanh lại.";c="lost"}
+  else{m="Đang bám tốt.";c="ok";if(t.psr<T_LEARN)m="Đang bám, hơi yếu. Cầm chậm lại hoặc thêm ánh sáng."}
+  if($("msg").textContent!==m){$("msg").textContent=m}$("msg").className=c}
+function form(){const it=items[cur];$("fName").value=it.name;$("fPrice").value=it.price;$("fStyle").value=it.style;$("fSize").value=it.size;
+  $("tabs").replaceChildren(...items.map((_,i)=>{const b=document.createElement("button");b.textContent="Thẻ "+(i+1);b.setAttribute("aria-pressed",i===cur);b.onclick=()=>{cur=i;msgT=0;form()};return b}))}
+for(const [id,k] of [["fName","name"],["fPrice","price"],["fStyle","style"],["fSize","size"]])$(id).oninput=e=>{items[cur][k]=k==="size"?+e.target.value:e.target.value;save()};
+$("bClear").onclick=()=>{const it=items[cur];it.tr=null;it.show=0;msgT=0};
+$("bSnd").onclick=ting;
+$("bFlip").onclick=()=>{facing=facing==="user"?"environment":"user";startCam()};
+$("bCam").onclick=$("bCam2").onclick=()=>startCam();
+$("bFile").onclick=$("bFile2").onclick=()=>$("file").click();
+$("file").onchange=e=>{const f=e.target.files[0];if(f)startClip(f);e.target.value=""};
+$("fCam").onchange=e=>startCam(e.target.value);
+$("cMir").onchange=e=>{if(mode==="cam")wantMir=e.target.checked;items.forEach(i=>{if(i.tr)i.tr=null;i.show=0});say("Đã lật hình. Khoanh lại món đồ giúp mình.")};
+$("cMic").onchange=e=>{audio();srcGain.gain.value=e.target.checked?1:0;if(mode!=="cam"||rec)return;
+  if(e.target.checked&&!srcNode)startCam(TOUCH?undefined:$("fCam").value);if(!e.target.checked)dropMic()};
+function dropMic(){camStream?.getAudioTracks().forEach(t=>{t.stop();camStream.removeTrack(t)});if(srcNode){srcNode.disconnect();srcNode=null}}
+async function keepAwake(){try{await navigator.wakeLock?.request("screen")}catch(e){}}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&live){keepAwake();if(mode==="cam")vid.play().catch(()=>{})}});
+/* ---------- Quay ---------- */
+let tick=0;
+function toggleRec(){
+  if(rec){rec.stop();return}
+  if(!live)return;audio();
+  const type=["video/mp4;codecs=avc1.64001F,mp4a.40.2","video/mp4;codecs=avc1.42E01F,mp4a.40.2","video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm"].find(t=>MediaRecorder.isTypeSupported(t));
+  const st=out.captureStream(30);recDest.stream.getAudioTracks().forEach(t=>st.addTrack(t));
+  const parts=[];rec=new MediaRecorder(st,{mimeType:type,videoBitsPerSecond:8e6});
+  rec.ondataavailable=e=>e.data.size&&parts.push(e.data);
+  rec.onstop=()=>{clearInterval(tick);rec=null;$("bRec").textContent="Bắt đầu quay";$("mRec").textContent="Quay";
+    const ext=type.includes("mp4")?"mp4":"webm",a=document.createElement("a"),n=new Date(),z=v=>String(v).padStart(2,"0");
+    a.href=URL.createObjectURL(new Blob(parts,{type:type.split(";")[0]}));a.download=`video-the-gia-${z(n.getDate())}${z(n.getMonth()+1)}-${z(n.getHours())}${z(n.getMinutes())}${z(n.getSeconds())}.${ext}`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),6e4);
+    say("Đã lưu video vào thư mục Tải xuống.","ok")};
+  rec.start(1000);const t0=Date.now(),show=()=>{const s=(Date.now()-t0)/1000|0,c=`${s/60|0}:${String(s%60).padStart(2,"0")}`;$("bRec").textContent=`Dừng quay (${c})`;$("mRec").textContent="Dừng "+c};show();tick=setInterval(show,500)}
+$("bRec").onclick=$("mRec").onclick=toggleRec;$("mFlip").onclick=()=>$("bFlip").click();$("mHear").onclick=()=>$("bHear").click();
+addEventListener("keydown",e=>{if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)&&e.target.type!=="checkbox"||e.ctrlKey||e.metaKey||e.altKey||e.repeat)return;const k=e.key.toLowerCase();
+  if(k==="h")document.body.classList.toggle("clean");if(k==="r")toggleRec();
+  if(k==="f"){document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()}});
+addEventListener("beforeunload",e=>{if(rec)e.preventDefault()});
+form();
+/* ---------- Đọc phép tính tiếng Việt ---------- */
+const DIG={"không":0,"một":1,"mốt":1,"hai":2,"ba":3,"bốn":4,"tư":4,"năm":5,"lăm":5,"nhăm":5,"sáu":6,"bảy":7,"bẩy":7,"tám":8,"chín":9};
+const SCALE={"nghìn":1e3,"ngàn":1e3,"k":1e3,"triệu":1e6,"tr":1e6,"tỷ":1e9,"tỉ":1e9};
+const OPS={"cộng":"+","+":"+","trừ":"−","-":"−","−":"−","nhân":"×","x":"×","×":"×","*":"×","chia":"÷",":":"÷","÷":"÷","/":"÷","giảm":"giảm","tăng":"tăng"};
+const UNIT=new Set("đồng đ vnd ly cốc cái chiếc món hộp que cây suất phần người em bạn học sinh tờ quyển con lít kg ký cân gam mét tháng ngày giờ tiết".split(" "));
+function tokens(t){
+  t=t.toLowerCase().normalize("NFC").replace(/phần trăm/g," % ").replace(/(\d)[.,\s](?=\d{3}(?!\d))/g,"$1").replace(/(\d),(\d)/g,"$1.$2");
+  return t.match(/\d+(?:\.\d+)?|[\p{L}]+|[%+\-−×*÷:\/]/gu)||[]}
+function readNum(T,i){ // trả về [giá trị, vị trí sau]
+  let total=0,cur=0,dig=null,scale=1,prev="",before="",i0=i;
+  for(;i<T.length;i++){const w=T[i];
+    if(/^\d/.test(w)){if(dig!==null||(prev&&prev!=="scale"&&prev!=="linh"))break;dig=+w;before=prev;prev="lit"}
+    else if(w in DIG){if(dig!==null){if(prev!=="dig")break;dig=dig*10+DIG[w]}else{dig=DIG[w];before=prev}prev="dig"}
+    else if(w==="mười"){if(dig!==null||prev==="muoi")break;cur+=10;prev="muoi"}
+    else if(w==="mươi"){if(dig===null)break;cur+=dig*10;dig=null;prev="muoi"}
+    else if(w==="trăm"){if(dig===null)break;cur+=dig*100;dig=null;prev="tram"}
+    else if(w in SCALE){if(!prev||prev==="scale"&&SCALE[w]<=scale)break;const s=SCALE[w],v=cur+(dig??0);if(total&&s>scale)total=(total+v)*s;else total+=v*s;cur=0;dig=null;scale=s;prev="scale"}
+    else if(w==="rưỡi"){if(prev==="scale")total+=scale/2;else if(prev==="tram")cur+=50;else if(dig!==null)dig+=.5;else break;prev="ruoi"}
+    else if((w==="linh"||w==="lẻ")&&prev)prev="linh";
+    else break}
+  if(i===i0||!prev)return null;
+  if(dig!==null){if(dig<10&&prev==="dig"&&before==="tram")dig*=10;else if(dig<10&&before==="scale"&&scale>=1e3)dig*=scale/10;cur+=dig}
+  return[total+cur,i]}
+const show=v=>{const a=Math.abs(v),d=a>=1000?0:a>=1?2:4;return new Intl.NumberFormat("vi-VN",{maximumFractionDigits:d}).format(v)};
+function calc(text,price){ // trả về phép tính cuối cùng trong câu, hoặc null
+  const T=tokens(text),money=/đồng|\bđ\b|vnd/i.test(text);let res=null;
+  const skip=i=>{while(UNIT.has(T[i]))i++;return i};
+  for(let i=0;i<T.length;){
+    let n=readNum(T,i),vals=[],ops=[],str="",j,m=money;
+    if(!n){
+      if((T[i]==="giảm"||T[i]==="tăng")&&price){n=readNum(T,i+1);if(n&&T[n[1]]==="%"){vals=[price];ops=[];str=show(price);j=i;m=true}}
+      else if((T[i]==="mua"||T[i]==="lấy")&&price){n=readNum(T,i+1);if(n&&n[0]>0&&n[0]<=999&&UNIT.has(T[n[1]])){res={str:`${show(price)} × ${show(n[0])}`,val:price*n[0],money:true};i=n[1];continue}}
+      if(!str){i++;continue}}
+    else{j=n[1];if(T[j]==="%"&&T[j+1]==="của"){const b=readNum(T,j+2);if(b){res={str:`${show(n[0])}% của ${show(b[0])}`,val:n[0]*b[0]/100,money:m};i=b[1];continue}}
+      if(T[j]==="%"){i=j+1;continue}
+      vals=[n[0]];str=show(n[0]);j=skip(j)}
+    while(T[j]in OPS){const op=OPS[T[j]];let k=j+1;while(["với","cho","thêm","đi"].includes(T[k]))k++;
+      const b=readNum(T,k);if(!b)break;const pct=T[b[1]]==="%";
+      if(op==="giảm"||op==="tăng"||pct&&(op==="+"||op==="−")){
+        const sg=op==="giảm"||op==="−"?-1:1;if(!pct&&ops.length+1){ops.push(sg<0?"−":"+");vals.push(b[0]);str+=` ${sg<0?"−":"+"} ${show(b[0])}`;j=skip(b[1]);continue}
+        const v=fold(vals,ops);vals=[v*(1+sg*b[0]/100)];ops=[" "];str+=` ${sg<0?"giảm":"tăng"} ${show(b[0])}%`;ops=[];j=b[1]+1;res={str,val:vals[0],money:m};continue}
+      ops.push(op);vals.push(pct?b[0]/100:b[0]);str+=` ${op} ${show(b[0])}${pct?"%":""}`;j=skip(pct?b[1]+1:b[1])}
+    if(ops.length){const v=fold(vals,ops);res=Number.isFinite(v)?{str,val:v,money:m}:{str,val:null}}
+    i=Math.max(j,i+1)}
+  return res}
+function fold(v,o){v=[...v];o=[...o];for(let i=0;i<o.length;)if(o[i]==="×"||o[i]==="÷"){v.splice(i,2,o[i]==="×"?v[i]*v[i+1]:v[i]/v[i+1]);o.splice(i,1)}else i++;
+  return o.reduce((a,p,i)=>p==="+"?a+v[i+1]:a-v[i+1],v[0])}
+/* ---------- Bảng hiện trên hình ---------- */
+let board=[],sub={t:"",at:0},hear=null,wantHear=false;
+const HOLD=14000;
+function put(key,head,body){let b=board.find(x=>x.key===key);if(b){if(b.body!==body||b.head!==head){b.head=head;b.body=body;b.at=performance.now()}return}
+  board.push({key,head,body,at:performance.now(),born:performance.now()});if(board.length>4)board.shift();if(live&&$("cTing").checked)ting()}
+function understand(text,key){
+  const t=tokens(items[cur].price),pn=readNum(t,0),r=calc(text,pn&&pn[0]);
+  if(r)put("c"+key,r.str,r.val===null?"Không chia được cho 0":(Math.abs(r.val-readNum(tokens(show(r.val).replace("-","")),0)[0]*Math.sign(r.val||1))>1e-6?"≈ ":"= ")+show(r.val)+(r.money?" đ":""));
+  const low=" "+text.toLowerCase().normalize("NFC").replace(/[^\p{L}\d]+/gu," ")+" ";
+  cards().forEach(([k,v],i)=>{if(low.includes(" "+k+" "))put("k"+i+"-"+key,"",v)});
+  return r}
+const cards=()=>$("fCards").value.split("\n").map(l=>{const i=l.indexOf("=");return i<1?null:[l.slice(0,i).toLowerCase().normalize("NFC").replace(/[^\p{L}\d]+/gu," ").trim(),l.slice(i+1).trim()]}).filter(x=>x&&x[0]&&x[1]);
+function wrap(t,w){const L=[];let l="";for(const k of t.split(/\s+/)){const n=l?l+" "+k:k;if(l&&cx.measureText(n).width>w){L.push(l);l=k}else l=n}if(l)L.push(l);return L}
+function drawBoard(W,H,now){
+  board=board.filter(b=>now-b.at<HOLD);const u=Math.min(W,H)/720*1.1,m=22*u,left=$("fSide").value==="l",mw=Math.min(W*.44,430*u);let y=m;
+  cx.save();cx.textBaseline="middle";cx.textAlign="left";
+  for(const b of board){const a=Math.min(1,(now-b.born)/260,(HOLD-(now-b.at))/500),f1=`600 ${21*u}px "Segoe UI",system-ui,sans-serif`,f2=`${b.head?800:650} ${(b.head?36:25)*u}px "Segoe UI",system-ui,sans-serif`;
+    cx.font=f1;const h=b.head?wrap(b.head,mw-36*u):[];let w=Math.max(0,...h.map(l=>cx.measureText(l).width));
+    cx.font=f2;const d=wrap(b.body,mw-36*u);w=Math.max(w,...d.map(l=>cx.measureText(l).width))+36*u;
+    const lh1=28*u,lh2=(b.head?44:33)*u,bh=h.length*lh1+d.length*lh2+22*u,x=(left?m:W-m-w)+(left?-1:1)*(1-a)*30*u;
+    cx.globalAlpha=Math.max(0,a);cx.fillStyle="rgba(20,22,25,.86)";cx.beginPath();cx.roundRect(x,y,w,bh,10*u);cx.fill();
+    let ty=y+11*u;cx.font=f1;cx.fillStyle="#fbf3d6";for(const l of h){cx.fillText(l,x+18*u,ty+lh1/2);ty+=lh1}
+    cx.font=f2;cx.fillStyle=b.head?"#ffe45c":"#fff";for(const l of d){cx.fillText(l,x+18*u,ty+lh2/2);ty+=lh2}
+    y+=bh+10*u}
+  if($("cSub").checked&&sub.t&&now-sub.at<3500){cx.globalAlpha=1;cx.font=`650 ${28*u}px "Segoe UI",system-ui,sans-serif`;cx.textAlign="center";cx.lineJoin="round";
+    const L=wrap(sub.t,W*.86).slice(-2);L.forEach((l,i)=>{const yy=H-m-(L.length-i-.5)*38*u;cx.lineWidth=7*u;cx.strokeStyle="rgba(0,0,0,.85)";cx.strokeText(l,W/2,yy);cx.fillStyle="#fff";cx.fillText(l,W/2,yy)})}
+  cx.restore()}
+/* ---------- Nghe ---------- */
+let run=0;
+function hearUI(t){$("bHear").textContent=wantHear?"Tắt nghe lời nói":"Bật nghe lời nói";$("bHear").setAttribute("aria-pressed",wantHear);$("mHear").textContent=wantHear?"Tắt nghe":"Nghe";$("mHear").setAttribute("aria-pressed",wantHear);if(t)$("heard").textContent=t}
+function startHear(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){wantHear=false;return hearUI("Trình duyệt này không nghe được lời nói. Dùng Chrome hoặc Edge, hoặc gõ phép tính ở ô bên dưới.")}
+  hear=new SR();hear.lang="vi-VN";hear.continuous=true;hear.interimResults=true;const id=++run;
+  hear.onresult=e=>{let line="";for(let i=e.resultIndex;i<e.results.length;i++){const t=e.results[i][0].transcript.trim();if(!t)continue;line+=(line?" ":"")+t;understand(t,id+"-"+i)}
+    if(line){sub={t:line,at:performance.now()};$("heard").textContent="Nghe được: "+line}};
+  hear.onerror=e=>{const M={"not-allowed":"Micro đang bị chặn. Cho phép micro cạnh thanh địa chỉ rồi bật lại.","service-not-allowed":"Trình duyệt không cho dùng nhận giọng nói ở đây.","network":"Nghe lời nói cần có mạng. Kiểm tra mạng rồi bật lại.","audio-capture":"Không lấy được micro. Tắt “Thu tiếng”, bật lại camera rồi thử lại.","language-not-supported":"Trình duyệt này chưa hỗ trợ tiếng Việt. Dùng Chrome."}[e.error];if(M){wantHear=false;hearUI(M)}};
+  hear.onend=()=>{if(wantHear)setTimeout(()=>wantHear&&startHear(),300)};
+  try{hear.start()}catch(e){wantHear=false;hearUI("Không bật được phần nghe. Thử tải lại trang.")}}
+$("bHear").onclick=()=>{wantHear=!wantHear;if(wantHear){let t="Đang nghe. Nói rõ từng phép tính.";
+    if(TOUCH&&srcNode&&!rec){$("cMic").checked=false;$("cMic").onchange({target:$("cMic")});t="Đang nghe. Điện thoại thường chỉ cho một việc dùng micro, nên video quay lúc này sẽ không có tiếng. Muốn có tiếng, tắt nghe rồi bật lại “Thu tiếng”.";say(t);msgT+=5000}
+    startHear();if(wantHear)hearUI(t)}else{hear?.stop();hearUI("Đã tắt nghe.")}};
+let typed=0;
+$("fCalc").onkeydown=e=>{if(e.key!=="Enter"||e.isComposing)return;const v=e.target.value.trim();if(!v)return;const n=board.length,l=board.at(-1);understand(v,"t"+typed++);if(board.at(-1)!==l)e.target.value="";else say("Chưa hiểu phép tính này. Thử dạng: 23.000 x 5","lost")};
+$("bWipe").onclick=()=>{board=[];sub.t=""};
+try{$("fCards").value=localStorage.getItem("the-gia-cards")??"nguyên liệu = Cà phê Đắk Lắk, kem muối béo nhẹ\ngiao hàng = Miễn phí giao từ 3 ly"}catch(e){}
+$("fCards").oninput=e=>{try{localStorage.setItem("the-gia-cards",e.target.value)}catch(_){}};
+</script>
+</body>
+</html>
