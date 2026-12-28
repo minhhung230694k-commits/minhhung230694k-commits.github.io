@@ -44,9 +44,9 @@ async function gui(nut,m,kem,xong){nut.disabled=true;$('tt').textContent='Đang 
     if(r.status===403)throw Error(CHAN);
     if(!r.ok)throw Error(r.status===429?'gửi quá nhiều, đợi ít phút':r.status===413?'ảnh quá lớn':'máy chủ lỗi '+r.status);
     da=true;xong&&xong();$('tt').textContent='Đã gửi, đang chờ tivi trả lời…';
-    let kq='Đã gửi nhưng tivi chưa trả lời. Tivi có thể đang tắt hoặc mất mạng.';
+    let kq='Tivi chưa trả lời: đang tắt, mất mạng, hoặc app Nhắc lớp trên tivi chưa chạy.'+(m.lenh==='khoa'?' Lệnh khóa vẫn giữ 12 giờ: app trên tivi chạy lại và có mạng là tự khóa.':'');
     cho:for(let i=0;i<6;i++){await ngu(2500);const a=await(await fetch(MC+kenh.de+'r/json?poll=1&since=2m')).text();
-      for(const d of a.split('\n'))try{const x=await giai(JSON.parse(d).message);if(x.dap===m.luc){kq=x.ok?({tat:'Đã tắt trên tivi.',khoa:'Tivi đã khóa.',mokhoa:'Tivi đã mở khóa.'}[m.lenh]||'Tivi đã hiện lời nhắc.'):(x.loi||'Tivi nhận được nhưng chưa có quyền hiện đè.');break cho}}catch(e){}}
+      for(const d of a.split('\n'))try{const x=await giai(JSON.parse(d).message);if(x.dap===m.luc){kq=x.ok?(x.kieu==='yeu'?'Tivi đã khóa. NHƯNG tivi này chưa cho app tự chạy: rút điện cắm lại là mất khóa. Trên tivi mở Nhắc lớp, bấm Mở cổng tự chạy (làm 1 lần).':{tat:'Đã tắt trên tivi.',khoa:'Tivi đã khóa.',mokhoa:'Tivi đã mở khóa.'}[m.lenh]||'Tivi đã hiện lời nhắc.'):(x.loi||'Tivi nhận được nhưng chưa có quyền hiện đè.');break cho}}catch(e){}}
     $('tt').textContent=kq
   }catch(e){$('tt').textContent=da?'Đã gửi, nhưng không kiểm tra được tivi đã hiện chưa.':'Chưa gửi được: '+(e.message||'lỗi mạng')}
   nut.disabled=false}
