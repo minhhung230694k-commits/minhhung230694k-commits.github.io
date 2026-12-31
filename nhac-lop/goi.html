@@ -23,9 +23,9 @@ button:disabled{opacity:.5}button.tat{background:#555;color:#fff}#ket,#dong{back
 .o .muc{display:inline-flex;align-items:center;gap:3px;padding:3px 10px;border-radius:999px;background:#000b}.o .muc i{width:6px;height:12px;border-radius:2px;background:#fff4}.o .muc i.s{background:#8fe3b4}
 .o .canh{position:absolute;left:12px;right:12px;bottom:12px;max-width:30em;max-height:46vh;overflow:auto;margin:0 auto;padding:10px 14px;border-radius:12px;background:#ffd23f;color:#14241d;font-size:15px;font-weight:700;z-index:2}
 
-.n1 .canh{bottom:calc(176px + env(safe-area-inset-bottom))}.o .canh .chep{display:block;min-height:44px;margin-top:8px;padding:8px 14px;font-size:14px;background:#14241d;color:#fff}.o .canh small{display:block;overflow-wrap:anywhere;font-weight:400;font-size:12px;margin-top:4px}
+.n1 .canh{bottom:calc(218px + env(safe-area-inset-bottom))}.o .canh .chep{display:block;min-height:44px;margin-top:8px;padding:8px 14px;font-size:14px;background:#14241d;color:#fff}.o .canh small{display:block;overflow-wrap:anywhere;font-weight:400;font-size:12px;margin-top:4px}
 #luoi:not(.n1) .canh{font-size:13px;padding:6px 10px;bottom:auto;top:calc(74px + env(safe-area-inset-top));left:6px;right:6px}
-@media (orientation:landscape){.n1 .canh{bottom:calc(92px + env(safe-area-inset-bottom))}}
+@media (orientation:landscape){.n1 .canh{bottom:calc(150px + env(safe-area-inset-bottom))}}
 .tv .tieng,.tv .canh{display:none}
 .tv #gan{width:22vw;max-width:none;aspect-ratio:16/9}.tv #bao{font-size:3.2vw}.tv .nhan{display:none}
 :focus-visible{outline:3px solid #ffd23f;outline-offset:2px}
@@ -34,7 +34,7 @@ button:disabled{opacity:.5}button.tat{background:#555;color:#fff}#ket,#dong{back
 <video id="gan" autoplay playsinline muted hidden poster="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></video>
 <p id="bao" role="status">Đang chuẩn bị…</p>
 <div id="cuoi"><button id="bat" hidden>Gọi video vào lớp</button><button id="lai" hidden>Gọi lại</button><button id="dong" hidden>Đóng</button></div>
-<div id="nut" hidden><button id="mic">Tắt mic</button><button id="cam">Tắt camera</button><button id="doi">Đổi camera</button><button id="dmic">Đổi micro lớp</button><button id="ket">Kết thúc</button></div>
+<div id="nut" hidden><button id="mic">Tắt mic</button><button id="cam">Tắt camera</button><button id="doi">Đổi camera</button><button id="dmic">Đổi micro lớp</button><button id="dcam">Tắt hình lớp</button><button id="ket">Kết thúc</button></div>
 <p id="goc" hidden>Bấm nút Quay lại trên điều khiển để kết thúc cuộc gọi.</p>
 <script>
 {
@@ -127,23 +127,47 @@ async function micApp(n,boQua,muc,ke){
   await Promise.race([c.resume(),ngu(800)]);
   const dich=c.createMediaStreamDestination(),to=c.createGain(),nen=c.createDynamicsCompressor();to.connect(nen);nen.connect(dich);
   let xa=null,dx;try{const t=n.v.srcObject&&n.v.srcObject.getAudioTracks()[0];if(t){xa=c.createAnalyser();dx=new Float32Array(xa.fftSize=1024);c.createMediaStreamSource(new MediaStream([t])).connect(xa)}}catch(e){xa=null}
-  let den=0,bien=Math.max(.02,j.muc||0),noi=0,san=.02,sanX=.02,co=0,dem=0,daXeo=false;const luc=Date.now();
+  let den=0,bien=Math.max(.02,j.muc||0),noi=0,san=.02,sanX=.02,co=0,dem=0,daXeo=false,thap=1,cao=0;const luc=Date.now();
   const hen=setInterval(()=>{
     let b;try{b=AND.micLay()}catch(e){return}if(!b)return;
     const u=un(b),k=u.length>>1;if(!k)return;const v=new DataView(u.buffer),a=c.createBuffer(1,k,16000),f=a.getChannelData(0);let p=0;
     for(let i=0;i<k;i++){const x=v.getInt16(i*2,true)/32768;f[i]=x;if(x>p)p=x;else if(-x>p)p=-x}
-    bien=Math.max(p,bien*.985,.02);const nay=Date.now();
+    bien=Math.max(p,bien*.985,.02);const nay=Date.now();if(nay-luc>1500){thap=Math.min(thap,p);cao=Math.max(cao,p)}
     // san = tieng nen cua lop, sanX = tieng nen phia giao vien: chi coi la dang noi khi to hon han tieng nen
     san=p<san?Math.max(p,3e-4):Math.min(san*1.004,.05);if(p>san*2.2||p>.03)co=nay;
     if(xa){xa.getFloatTimeDomainData(dx);let m=0;for(const x of dx)if(x>m)m=x;else if(-x>m)m=-x;sanX=m<sanX?Math.max(m,3e-4):Math.min(sanX*1.004,.1);if(m>.06&&m>sanX*3)noi=nay}
     to.gain.setTargetAtTime(Math.min(10,.4/bien)*(nay-co<600?1:.2)*(nay-noi<250?.3:1),c.currentTime,.04);
     // Nghe mai khong thay giong nguoi: bao cho dien thoai biet chi co tieng xeo.
-    if(++dem%30===0&&!daXeo&&nay-luc>14000){try{const t=JSON.parse(AND.micTT()||'{}');if(t.khung>200){daXeo=true;if(t.giong<5)gui(n,{t:'mic',k:'xeo',ten:tenDu,cu:0,ct:(AND.xemMic?AND.xemMic():'')+' | '+muc.join(', ')}).catch(()=>{})}}catch(e){}}
+    if(++dem%30===0&&!daXeo&&nay-luc>14000){const t=ttMic();if(t.khung>200){daXeo=true;if(t.giong<5){muc.push(tenDu+' mức '+dB(thap)+' tới '+dB(cao)+', giọng '+t.giong+'/'+t.khung);khongGiong(n,tenDu,muc)}}}
     if(den<c.currentTime+.02)den=c.currentTime+.12;if(den>c.currentTime+.8)return;
     const q=c.createBufferSource();q.buffer=a;q.connect(to);q.start(den);den+=a.duration},60);
   appMic={hen,c,ten:j.ten};
   return{t:dich.stream.getAudioTracks()[0],muc:j.muc||0,ten:tenDu}}
 let dangDoi=false;
+const ttMic=()=>{try{return JSON.parse(AND.micTT()||'{}')}catch(e){return{}}};
+/* Co webcam cu quay hinh la phan tieng hong (tranh nhau cong USB). Cach thu: tat han hinh, mo lai micro, co giong thi mo hinh lai o do net thap.
+   Nho ket qua tren tivi nay: 'thap' = mo micro truoc roi hinh net thap, 'tat' = chi lay tieng. */
+const doc=k=>{try{return localStorage.getItem(k)||''}catch(e){return''}},ghiNho=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const gHinh=n=>n.pc&&n.pc.getTransceivers().find(x=>x.receiver.track.kind==='video'),gTieng=n=>n.pc&&n.pc.getTransceivers().find(x=>x.receiver.track.kind==='audio');
+async function tatHinhTv(n){const h=gHinh(n);for(const t of minh.getVideoTracks()){minh.removeTrack(t);t.stop()}if(h)await h.sender.replaceTrack(null);$('gan').hidden=true;await gui(n,{t:'hinh',bat:0}).catch(()=>{});await ngu(700)}
+async function moHinhTv(n,thap){const h=gHinh(n);if(!h||xong||n.het)return false;
+  try{const v=(await navigator.mediaDevices.getUserMedia({video:thap?{width:{ideal:640},height:{ideal:360},frameRate:{ideal:15,max:15}}:{width:{ideal:1280},height:{ideal:720}}})).getVideoTracks()[0];
+    if(xong||n.het){v.stop();return false}for(const t of minh.getVideoTracks()){minh.removeTrack(t);t.stop()}minh.addTrack(v);await h.sender.replaceTrack(v);khongCam=false;$('gan').srcObject=minh;$('gan').hidden=false;await gui(n,{t:'hinh',bat:1}).catch(()=>{});return true}catch(e){return false}}
+async function moLaiMic(n,muc){const k=await micApp(n,'',muc),g=gTieng(n);if(!k||!g||xong||n.het)return null;minh.addTrack(k.t);await g.sender.replaceTrack(k.t);khongMic=false;return k}
+async function choGiong(n,ms){const d=ttMic().giong||0;for(const h=Date.now()+ms;Date.now()<h&&!xong&&!n.het;){await ngu(500);if((ttMic().giong||0)-d>=6)return true}return false}
+async function khongGiong(n,ten,muc){
+  const bao1=(k,t)=>gui(n,{t:'mic',k,ten:t||'',cu:0,ct:(AND.xemMic?AND.xemMic():'')+' | '+muc.join(', ')}).catch(()=>{});
+  const hom=new Date().toDateString();
+  if(n.daThu||dangDoi||!minh.getVideoTracks().length||doc('nl-thu')===hom)return bao1('xeo',ten);
+  n.daThu=true;dangDoi=true;const m2=[];
+  try{await bao1('thuhinh',ten);await tatHinhTv(n);const k=await moLaiMic(n,m2);if(xong||n.het)return;
+    const co=k&&await choGiong(n,12000);if(xong||n.het)return;
+    if(!co){muc.push('tắt hình vẫn không có giọng');ghiNho('nl-thu',hom);await moHinhTv(n,false);return bao1('xeo',k?k.ten:ten)}
+    ghiNho('nl-hinh','tat');
+    if(await moHinhTv(n,true)&&await choGiong(n,12000)){ghiNho('nl-hinh','thap');return bao1('hinhthap',k.ten)}
+    if(xong||n.het)return;await tatHinhTv(n);await bao1('hinhtat',k.ten)}
+  finally{dangDoi=false}}
+async function doiHinh(n,bat){if(dangDoi)return;dangDoi=true;try{if(bat){if(await moHinhTv(n,true))ghiNho('nl-hinh','thap')}else{await tatHinhTv(n);const k=await moLaiMic(n,[]);n.daThu=true;if(k)await gui(n,{t:'mic',k:'dahinh',ten:k.ten,cu:0}).catch(()=>{})}}finally{dangDoi=false}}
 async function doiMic(n){   // dien thoai bam "Doi micro lop"
   const g=n.pc&&n.pc.getTransceivers().find(x=>x.receiver.track.kind==='audio');if(!g||dangDoi)return;dangDoi=true;
   const bao1=(k,ct,ten)=>gui(n,{t:'mic',k,cu:AND&&AND.xemMic?0:1,ct:ct||'',ten:ten||''}).catch(()=>{}),muc=[];
@@ -163,7 +187,7 @@ async function lamMic1(n){
   const gan=async t=>{for(const x of minh.getAudioTracks())if(x!==t){minh.removeTrack(x);x.stop()}if(!minh.getAudioTracks().includes(t))minh.addTrack(t);await g.sender.replaceTrack(t);khongMic=false};
   // Tivi nay da co kieu thu nghe ra giong nguoi (tu nut Thu micro, hoac tu lan goi truoc): dung thang.
   let nho='';try{nho=AND&&AND.micNho?AND.micNho():''}catch(e){}
-  if(nho){const k=await micApp(n,'',muc);if(nghi())return;if(k){await gan(k.t);return bao1(k.muc>=.003?'doi':'em',k.ten)}tatMicApp();try{await gan(await mo1(AM))}catch(e){loiMic=String(e&&e.name||'')}if(nghi())return}
+  if(nho){const kh=doc('nl-hinh');if(kh&&minh.getVideoTracks().length)await tatHinhTv(n);const k=await micApp(n,'',muc);if(kh==='thap'&&!nghi())await moHinhTv(n,true);if(nghi())return;if(k){await gan(k.t);return bao1(k.muc>=.003?'doi':'em',k.ten)}tatMicApp();try{await gan(await mo1(AM))}catch(e){loiMic=String(e&&e.name||'')}if(nghi())return}
   let cu=minh.getAudioTracks()[0],m=cu?await doMuc(cu,2500):0;
   if(m<0){if(!(AND&&AND.micBat))return;muc.push('trang không đo được');m=0}
   if(nghi()||m>=IM&&!khongCam)return;
@@ -213,6 +237,8 @@ async function xuLy(n,o){
   if(n.het||xong)return;
   if(!TV&&o.t==='mic'){n.mic=o.k;n.tenMic=String(o.ten||'').slice(0,60);n.chiTiet=String(o.ct||'').slice(0,1100);n.appCu=!!o.cu;if(o.cam&&n.nocam){n.nocam=false;nhan(n,'')}return noiMic(n)}
   if(TV&&o.t==='domic')return doiMic(n);
+  if(TV&&o.t==='dcam')return doiHinh(n,!!o.bat);
+  if(!TV&&o.t==='hinh'){n.tatHinh=!o.bat;nhan(n,o.bat?'':'đang tắt hình lớp');return nutHinh()}
   if(TV){
     if(o.t==='moi'&&!n.daOffer&&Date.now()-n.daSan>2500){n.daSan=Date.now();await gui(n,{t:'sansang'})}
     if(o.t==='offer'&&!n.daOffer){n.daOffer=true;bao('Đang nối máy…');const pc=taoPC(n);
@@ -236,6 +262,10 @@ async function xuLy(n,o){
 
 /* Dien thoai: thanh do tieng tu lop va ly do khi khong nghe duoc */
 const LY={tim:'Micro trên tivi đang im, tivi đang thử micro khác… (có thể mất tới 40 giây, trong lớp cứ nói to)',em:'Micro trên tivi có hoạt động, nhưng trong lớp đang yên lặng nên chưa có tiếng. Cần có người nói hoặc vỗ tay trong lớp để thử.',doi:'Đã mở được micro trên tivi, giờ nghe được lớp.',
+  thuhinh:'Chưa thấy giọng ai. Tivi đang tạm tắt hình khoảng 15 giây để thử xem webcam có thu được tiếng không. Trong lớp cứ nói to liên tục.',
+  hinhthap:'Đã nghe được lớp! Webcam này quay hình nét cao thì mất tiếng, nên tivi đã hạ độ nét hình. Tivi nhớ cho các lần gọi sau.',
+  hinhtat:'Đã nghe được lớp khi TẮT hình. Webcam này không vừa quay hình vừa thu tiếng được trên tivi này. Muốn xem hình thì bấm Bật hình lớp (sẽ mất tiếng).',
+  dahinh:'Đã tắt hình lớp và mở lại micro. Nhờ trong lớp nói to xem có nghe được không.',
   chon:'Đã đổi kiểu thu. Nhờ trong lớp nói to: nghe rõ thì cứ dùng, tivi sẽ nhớ. Vẫn xèo thì bấm Đổi micro lớp lần nữa.',
   xeo:'Tivi có thu nhưng 15 giây nay chưa thấy giọng ai. Nếu trong lớp đang nói mà bạn chỉ nghe xèo, bấm Đổi micro lớp.',
   im:'Không nghe được lớp: micro trên tivi không thu được chút tiếng nào. Trên tivi mở Nhắc lớp, bấm Thử micro để biết hỏng ở webcam hay ở tivi.',
@@ -246,8 +276,8 @@ const LY={tim:'Micro trên tivi đang im, tivi đang thử micro khác… (có t
 function nutChep(n){const b=document.createElement('button');b.type='button';b.className='chep';b.textContent='Chép dòng lỗi này';
   b.onclick=()=>{const t=document.createElement('textarea');t.value=n.ten+'\n'+LY[n.mic]+'\nTivi: '+n.chiTiet;t.style.cssText='position:fixed;left:0;top:0;opacity:0';document.body.append(t);t.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}t.remove();
     b.textContent=ok?'Đã chép. Dán vào tin nhắn để gửi.':'Máy không cho chép, bạn chụp màn hình nhé.'};return b}
-function noiMic(n){if(!n.canh)return;let s=LY[n.mic]||'';if(n.mic==='im'&&n.appCu)s='Không nghe được lớp: app Nhắc lớp TRÊN TIVI còn là bản cũ nên bị tivi chặn micro. Trên tivi mở Nhắc lớp, bấm Kiểm tra cập nhật, cài bản 4.9 rồi gọi lại.';if(s&&n.tenMic&&['doi','chon','xeo','em'].includes(n.mic))s+=' Đang thu bằng: '+n.tenMic+'.';n.canh.textContent=s;if(n.chiTiet&&['im','quyen','khong','ban','em','xeo'].includes(n.mic)){const c=document.createElement('small');c.textContent='Tivi: '+n.chiTiet;n.canh.append(c);if(n.mic!=='em')n.canh.append(nutChep(n))}n.canh.hidden=!s;clearTimeout(n.dongHo);
-  if(['doi','nho','chon'].includes(n.mic))n.dongHo=setTimeout(()=>{n.canh.hidden=true},n.mic==='chon'?15000:9000)}
+function noiMic(n){if(!n.canh)return;let s=LY[n.mic]||'';if(n.mic==='im'&&n.appCu)s='Không nghe được lớp: app Nhắc lớp TRÊN TIVI còn là bản cũ nên bị tivi chặn micro. Trên tivi mở Nhắc lớp, bấm Kiểm tra cập nhật, cài bản 4.9 rồi gọi lại.';if(s&&n.tenMic&&['doi','chon','xeo','em','hinhthap','dahinh'].includes(n.mic))s+=' Đang thu bằng: '+n.tenMic+'.';n.canh.textContent=s;if(n.chiTiet&&['im','quyen','khong','ban','em','xeo'].includes(n.mic)){const c=document.createElement('small');c.textContent='Tivi: '+n.chiTiet;n.canh.append(c);if(n.mic!=='em')n.canh.append(nutChep(n))}n.canh.hidden=!s;clearTimeout(n.dongHo);
+  if(['doi','nho','chon','dahinh','hinhthap'].includes(n.mic))n.dongHo=setTimeout(()=>{n.canh.hidden=true},n.mic==='doi'||n.mic==='nho'?9000:15000)}
 async function theoDoi(n,pc){
   let goi=0,nl=0,co=0,lan=0,daNho=false;
   for(;n.pc===pc&&!xong;lan++){await ngu(500);let x=null;
@@ -324,6 +354,8 @@ $('bat').onclick=()=>batDau().catch(loi);
 $('dong').onclick=()=>{if(AND)AND.xong();else location.href='./'};
 $('mic').onclick=()=>{const t=minh&&minh.getAudioTracks()[0];if(!t)return;t.enabled=!t.enabled;$('mic').textContent=t.enabled?'Tắt mic':'Bật mic';$('mic').classList.toggle('tat',!t.enabled)};
 $('dmic').onclick=()=>{const l=ds.filter(n=>n.noi&&!n.het);if(!l.length)return;$('dmic').disabled=true;setTimeout(()=>$('dmic').disabled=false,8000);for(const n of l)gui(n,{t:'domic'}).catch(()=>{})};
+$('dcam').onclick=()=>{const l=ds.filter(n=>n.noi&&!n.het);if(!l.length)return;const bat=l.every(n=>n.tatHinh);$('dcam').disabled=true;setTimeout(()=>$('dcam').disabled=false,6000);for(const n of l)gui(n,{t:'dcam',bat:bat?1:0}).catch(()=>{})};
+function nutHinh(){const l=ds.filter(n=>!n.het);$('dcam').textContent=l.length&&l.every(n=>n.tatHinh)?'Bật hình lớp':'Tắt hình lớp'}
 $('cam').onclick=()=>{const t=minh&&minh.getVideoTracks()[0];if(!t)return;t.enabled=!t.enabled;$('cam').textContent=t.enabled?'Tắt camera':'Bật camera';$('cam').classList.toggle('tat',!t.enabled)};
 $('doi').onclick=async()=>{const cu=minh&&minh.getVideoTracks()[0];if(!cu)return;
   try{const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:matSau?'user':'environment',width:{ideal:640},height:{ideal:480}}}),moi=s.getVideoTracks()[0];
