@@ -114,37 +114,42 @@ async function doMuc(t,ms){
   catch(e){return -1}finally{try{c&&c.close()}catch(e){}}}
 const loaiMic=e=>/NotAllowed|Security/.test(e)?'quyen':/NotFound|Overconstrained/.test(e)?'khong':'ban',dB=m=>m>0?Math.round(20*Math.log10(m))+' dB':'0';
 /* App 4.7 tro len tu thu micro tren tivi (webcam truoc), dua tung doan PCM 16 kHz sang day thanh mot duong tieng de gui di.
-   Khong co bo loc vong tieng nen luc giao vien dang noi thi ha nho micro lop xuong. */
+   Khong co bo loc vong tieng nen luc giao vien dang noi to thi ha bot micro lop.
+   Luc lop yen thi ha tieng nen xuong, khong thi phan khuech dai bien tieng nen thanh tieng xeo. */
 let appMic=null;
 function tatMicApp(){if(!appMic)return;clearInterval(appMic.hen);try{AND.micTat()}catch(e){}try{appMic.c.close()}catch(e){}appMic=null}
-async function micApp(n,boQua,muc){
+async function micApp(n,boQua,muc,ke){
   tatMicApp();for(const t of minh.getAudioTracks()){minh.removeTrack(t);t.stop()}
-  let j={};try{AND.micBat(boQua||'');for(let i=0;i<130;i++){await ngu(400);j=JSON.parse(AND.micTT()||'{}');if(xong||n.het||j.tt!=='tim')break}}catch(e){j={}}
-  if(j.nk)muc.push('app: '+j.nk);
+  let j={};try{if(ke&&AND.micKe)AND.micKe();else AND.micBat(boQua||'');for(let i=0;i<130;i++){await ngu(400);j=JSON.parse(AND.micTT()||'{}');if(xong||n.het||j.tt!=='tim')break}}catch(e){j={}}
+  if(j.nk)muc.push('app: '+j.nk);const tenDu=(j.ten||'')+(j.vi?' ('+j.vi+')':'');
   if(xong||n.het||j.tt!=='co'){try{AND.micTat()}catch(e){}return null}
   const L=window.AudioContext||window.webkitAudioContext;let c;try{c=new L({sampleRate:16000})}catch(e){c=new L()}
   await Promise.race([c.resume(),ngu(800)]);
   const dich=c.createMediaStreamDestination(),to=c.createGain(),nen=c.createDynamicsCompressor();to.connect(nen);nen.connect(dich);
   let xa=null,dx;try{const t=n.v.srcObject&&n.v.srcObject.getAudioTracks()[0];if(t){xa=c.createAnalyser();dx=new Float32Array(xa.fftSize=1024);c.createMediaStreamSource(new MediaStream([t])).connect(xa)}}catch(e){xa=null}
-  let den=0,bien=Math.max(.02,j.muc||0),noi=0;
+  let den=0,bien=Math.max(.02,j.muc||0),noi=0,san=.02,sanX=.02,co=0,dem=0,daXeo=false;const luc=Date.now();
   const hen=setInterval(()=>{
     let b;try{b=AND.micLay()}catch(e){return}if(!b)return;
     const u=un(b),k=u.length>>1;if(!k)return;const v=new DataView(u.buffer),a=c.createBuffer(1,k,16000),f=a.getChannelData(0);let p=0;
     for(let i=0;i<k;i++){const x=v.getInt16(i*2,true)/32768;f[i]=x;if(x>p)p=x;else if(-x>p)p=-x}
-    bien=Math.max(p,bien*.985,.02);
-    if(xa){xa.getFloatTimeDomainData(dx);for(const x of dx)if(x>.02||x<-.02){noi=Date.now();break}}
-    to.gain.setTargetAtTime(Math.min(16,.4/bien)*(Date.now()-noi<350?.12:1),c.currentTime,.03);
+    bien=Math.max(p,bien*.985,.02);const nay=Date.now();
+    // san = tieng nen cua lop, sanX = tieng nen phia giao vien: chi coi la dang noi khi to hon han tieng nen
+    san=p<san?Math.max(p,3e-4):Math.min(san*1.004,.05);if(p>san*2.2||p>.03)co=nay;
+    if(xa){xa.getFloatTimeDomainData(dx);let m=0;for(const x of dx)if(x>m)m=x;else if(-x>m)m=-x;sanX=m<sanX?Math.max(m,3e-4):Math.min(sanX*1.004,.1);if(m>.06&&m>sanX*3)noi=nay}
+    to.gain.setTargetAtTime(Math.min(10,.4/bien)*(nay-co<600?1:.2)*(nay-noi<250?.3:1),c.currentTime,.04);
+    // Nghe mai khong thay giong nguoi: bao cho dien thoai biet chi co tieng xeo.
+    if(++dem%30===0&&!daXeo&&nay-luc>14000){try{const t=JSON.parse(AND.micTT()||'{}');if(t.khung>200){daXeo=true;if(t.giong<5)gui(n,{t:'mic',k:'xeo',ten:tenDu,cu:0,ct:(AND.xemMic?AND.xemMic():'')+' | '+muc.join(', ')}).catch(()=>{})}}catch(e){}}
     if(den<c.currentTime+.02)den=c.currentTime+.12;if(den>c.currentTime+.8)return;
     const q=c.createBufferSource();q.buffer=a;q.connect(to);q.start(den);den+=a.duration},60);
   appMic={hen,c,ten:j.ten};
-  return{t:dich.stream.getAudioTracks()[0],muc:j.muc||0,ten:j.ten}}
+  return{t:dich.stream.getAudioTracks()[0],muc:j.muc||0,ten:tenDu}}
 let dangDoi=false;
 async function doiMic(n){   // dien thoai bam "Doi micro lop"
   const g=n.pc&&n.pc.getTransceivers().find(x=>x.receiver.track.kind==='audio');if(!g||dangDoi)return;dangDoi=true;
-  const bao1=(k,ct)=>gui(n,{t:'mic',k,cu:AND&&AND.xemMic?0:1,ct:ct||''}).catch(()=>{}),muc=[];
+  const bao1=(k,ct,ten)=>gui(n,{t:'mic',k,cu:AND&&AND.xemMic?0:1,ct:ct||'',ten:ten||''}).catch(()=>{}),muc=[];
   try{await bao1('tim');
-    if(AND&&AND.micBat){const k=await micApp(n,appMic?appMic.ten:'',muc);if(xong||n.het)return;
-      if(k){minh.addTrack(k.t);await g.sender.replaceTrack(k.t);khongMic=false;await bao1('doi','đang dùng '+k.ten);return}
+    if(AND&&AND.micBat){const k=await micApp(n,appMic?appMic.ten.replace(/ \(\d+\/\d+\)$/,''):'',muc,1);if(xong||n.het)return;
+      if(k){minh.addTrack(k.t);await g.sender.replaceTrack(k.t);khongMic=false;await bao1('chon','',k.ten);return}
       try{const t=(await navigator.mediaDevices.getUserMedia({audio:AM})).getAudioTracks()[0];if(xong||n.het){t.stop();return}minh.addTrack(t);await g.sender.replaceTrack(t)}catch(e){}}
     await bao1('im',(AND&&AND.xemMic?AND.xemMic():'app bản cũ')+' | '+muc.join(', '))}finally{dangDoi=false}}
 async function lamMic(n){if(dangDoi)return;dangDoi=true;try{await lamMic1(n)}finally{dangDoi=false}}
@@ -153,9 +158,12 @@ async function lamMic1(n){
   // Ban app tren tivi: tu 4.5 moi co ham xemMic. Chuoi trinh duyet cho biet doi Android va ten tivi, ke ca app cu.
   const cuApp=!(AND&&AND.xemMic),may=(/Android [^)]*/.exec(navigator.userAgent)||[''])[0].replace(/ Build.*|; wv/g,'').slice(0,50),muc=[];let cam=0,ds=[];
   const ct=()=>{let x='';try{x=cuApp?may+', app bản cũ':may+' | '+AND.xemMic()}catch(e){}return(x+' | đo: '+(muc.join(', ')||'không mở được')).slice(0,1100)};
-  const bao1=k=>gui(n,{t:'mic',k,cam,cu:cuApp?1:0,ct:k==='tim'||k==='doi'?'':ct()}).catch(()=>{}),nghi=()=>xong||n.het;
+  const bao1=(k,ten)=>gui(n,{t:'mic',k,ten:ten||'',cam,cu:cuApp?1:0,ct:k==='tim'||k==='doi'?'':ct()}).catch(()=>{}),nghi=()=>xong||n.het;
   const mo1=async c=>(await md.getUserMedia({audio:c})).getAudioTracks()[0];
   const gan=async t=>{for(const x of minh.getAudioTracks())if(x!==t){minh.removeTrack(x);x.stop()}if(!minh.getAudioTracks().includes(t))minh.addTrack(t);await g.sender.replaceTrack(t);khongMic=false};
+  // Tivi nay da co kieu thu nghe ra giong nguoi (tu nut Thu micro, hoac tu lan goi truoc): dung thang.
+  let nho='';try{nho=AND&&AND.micNho?AND.micNho():''}catch(e){}
+  if(nho){const k=await micApp(n,'',muc);if(nghi())return;if(k){await gan(k.t);return bao1(k.muc>=.003?'doi':'em',k.ten)}tatMicApp();try{await gan(await mo1(AM))}catch(e){loiMic=String(e&&e.name||'')}if(nghi())return}
   let cu=minh.getAudioTracks()[0],m=cu?await doMuc(cu,2500):0;
   if(m<0){if(!(AND&&AND.micBat))return;muc.push('trang không đo được');m=0}
   if(nghi()||m>=IM&&!khongCam)return;
@@ -172,7 +180,7 @@ async function lamMic1(n){
     if(m>=IM)return bao1('doi')}
   if(cu)muc.push('chính '+dB(m));
   if(AND&&AND.micBat){const k=await micApp(n,'',muc);if(nghi())return;
-    if(k&&(m<CHET||k.muc>=.003)){await gan(k.t);return bao1(k.muc>=.003?'doi':'em')}
+    if(k&&(m<CHET||k.muc>=.003)){await gan(k.t);return bao1(k.muc>=.003?'doi':'em',k.ten)}
     tatMicApp();cu=null;try{cu=await mo1(AM);await gan(cu)}catch(e){loiMic=String(e&&e.name||'')}if(nghi())return}
   // Do tho (khong loc on) truoc: lop vang thi bo loc lam tieng nho di, micro van song. Bang 0 tuyet doi moi la bi chan.
   if(cu&&m>=CHET)return bao1('em');
@@ -203,7 +211,7 @@ const choIce=pc=>new Promise(r=>{if(pc.iceGatheringState==='complete')return r()
 async function xuLy(n,o){
   if(o.t==='bye')return hetNoi(n,false,TV?'Giáo viên đã kết thúc cuộc gọi.':'Tivi đã kết thúc cuộc gọi.');
   if(n.het||xong)return;
-  if(!TV&&o.t==='mic'){n.mic=o.k;n.chiTiet=String(o.ct||'').slice(0,1100);n.appCu=!!o.cu;if(o.cam&&n.nocam){n.nocam=false;nhan(n,'')}return noiMic(n)}
+  if(!TV&&o.t==='mic'){n.mic=o.k;n.tenMic=String(o.ten||'').slice(0,60);n.chiTiet=String(o.ct||'').slice(0,1100);n.appCu=!!o.cu;if(o.cam&&n.nocam){n.nocam=false;nhan(n,'')}return noiMic(n)}
   if(TV&&o.t==='domic')return doiMic(n);
   if(TV){
     if(o.t==='moi'&&!n.daOffer&&Date.now()-n.daSan>2500){n.daSan=Date.now();await gui(n,{t:'sansang'})}
@@ -228,6 +236,8 @@ async function xuLy(n,o){
 
 /* Dien thoai: thanh do tieng tu lop va ly do khi khong nghe duoc */
 const LY={tim:'Micro trên tivi đang im, tivi đang thử micro khác… (có thể mất tới 40 giây, trong lớp cứ nói to)',em:'Micro trên tivi có hoạt động, nhưng trong lớp đang yên lặng nên chưa có tiếng. Cần có người nói hoặc vỗ tay trong lớp để thử.',doi:'Đã mở được micro trên tivi, giờ nghe được lớp.',
+  chon:'Đã đổi kiểu thu. Nhờ trong lớp nói to: nghe rõ thì cứ dùng, tivi sẽ nhớ. Vẫn xèo thì bấm Đổi micro lớp lần nữa.',
+  xeo:'Tivi có thu nhưng 15 giây nay chưa thấy giọng ai. Nếu trong lớp đang nói mà bạn chỉ nghe xèo, bấm Đổi micro lớp.',
   im:'Không nghe được lớp: micro trên tivi không thu được chút tiếng nào. Trên tivi mở Nhắc lớp, bấm Thử micro để biết hỏng ở webcam hay ở tivi.',
   quyen:'Không nghe được lớp: tivi chưa cho app dùng micro. Trên tivi mở Nhắc lớp, bấm Cấp quyền camera và micro.',
   khong:'Không nghe được lớp: tivi không thấy micro nào. Kiểm tra webcam đã cắm chưa, có micro không.',
@@ -236,14 +246,14 @@ const LY={tim:'Micro trên tivi đang im, tivi đang thử micro khác… (có t
 function nutChep(n){const b=document.createElement('button');b.type='button';b.className='chep';b.textContent='Chép dòng lỗi này';
   b.onclick=()=>{const t=document.createElement('textarea');t.value=n.ten+'\n'+LY[n.mic]+'\nTivi: '+n.chiTiet;t.style.cssText='position:fixed;left:0;top:0;opacity:0';document.body.append(t);t.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}t.remove();
     b.textContent=ok?'Đã chép. Dán vào tin nhắn để gửi.':'Máy không cho chép, bạn chụp màn hình nhé.'};return b}
-function noiMic(n){if(!n.canh)return;let s=LY[n.mic]||'';if(n.mic==='im'&&n.appCu)s='Không nghe được lớp: app Nhắc lớp TRÊN TIVI còn là bản cũ nên bị tivi chặn micro. Trên tivi mở Nhắc lớp, bấm Kiểm tra cập nhật, cài bản 4.8 rồi gọi lại.';n.canh.textContent=s;if(n.chiTiet&&['im','quyen','khong','ban','em'].includes(n.mic)){const c=document.createElement('small');c.textContent='Tivi: '+n.chiTiet;n.canh.append(c);if(n.mic!=='em')n.canh.append(nutChep(n))}n.canh.hidden=!s;clearTimeout(n.dongHo);
-  if(n.mic==='doi'||n.mic==='nho')n.dongHo=setTimeout(()=>{n.canh.hidden=true},9000)}
+function noiMic(n){if(!n.canh)return;let s=LY[n.mic]||'';if(n.mic==='im'&&n.appCu)s='Không nghe được lớp: app Nhắc lớp TRÊN TIVI còn là bản cũ nên bị tivi chặn micro. Trên tivi mở Nhắc lớp, bấm Kiểm tra cập nhật, cài bản 4.9 rồi gọi lại.';if(s&&n.tenMic&&['doi','chon','xeo','em'].includes(n.mic))s+=' Đang thu bằng: '+n.tenMic+'.';n.canh.textContent=s;if(n.chiTiet&&['im','quyen','khong','ban','em','xeo'].includes(n.mic)){const c=document.createElement('small');c.textContent='Tivi: '+n.chiTiet;n.canh.append(c);if(n.mic!=='em')n.canh.append(nutChep(n))}n.canh.hidden=!s;clearTimeout(n.dongHo);
+  if(['doi','nho','chon'].includes(n.mic))n.dongHo=setTimeout(()=>{n.canh.hidden=true},n.mic==='chon'?15000:9000)}
 async function theoDoi(n,pc){
   let goi=0,nl=0,co=0,lan=0,daNho=false;
   for(;n.pc===pc&&!xong;lan++){await ngu(500);let x=null;
     try{(await pc.getStats()).forEach(r=>{if(r.type==='inbound-rtp'&&(r.kind||r.mediaType)==='audio')x=r})}catch(e){return}
     const e=x&&x.totalAudioEnergy||0,g=x&&x.packetsReceived||0,m=x&&x.audioLevel!==undefined?x.audioLevel:Math.sqrt(Math.max(0,e-nl)/.5);
-    const v=m>0?Math.max(0,Math.min(5,Math.ceil((20*Math.log10(m)+75)/11))):0;
+    const v=m>0?Math.max(0,Math.min(5,Math.ceil((20*Math.log10(m)+58)/9))):0;
     if(n.muc){n.muc.hidden=false;n.muc.setAttribute('aria-label','Tiếng từ lớp mức '+v);[...n.muc.querySelectorAll('i')].forEach((i,k)=>i.className=k<v?'s':'')}
     if(v>0)co++;
     if(co===4){if(['tim','im','em','mang','khong','ban'].includes(n.mic)){n.mic='doi';noiMic(n)}else if(!daNho&&!n.mic){n.mic='nho';noiMic(n)}daNho=true}
