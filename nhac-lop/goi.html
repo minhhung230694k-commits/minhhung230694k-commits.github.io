@@ -23,7 +23,7 @@ button:disabled{opacity:.5}button.tat{background:#555;color:#fff}#ket,#dong{back
 .o .muc{display:inline-flex;align-items:center;gap:3px;padding:3px 10px;border-radius:999px;background:#000b}.o .muc i{width:6px;height:12px;border-radius:2px;background:#fff4}.o .muc i.s{background:#8fe3b4}
 .o .canh{position:absolute;left:12px;right:12px;bottom:12px;max-width:30em;max-height:46vh;overflow:auto;margin:0 auto;padding:10px 14px;border-radius:12px;background:#ffd23f;color:#14241d;font-size:15px;font-weight:700;z-index:2}
 
-.n1 .canh{bottom:calc(176px + env(safe-area-inset-bottom))}.o .canh small{display:block;font-weight:400;font-size:12px;margin-top:4px}
+.n1 .canh{bottom:calc(176px + env(safe-area-inset-bottom))}.o .canh .chep{display:block;min-height:44px;margin-top:8px;padding:8px 14px;font-size:14px;background:#14241d;color:#fff}.o .canh small{display:block;overflow-wrap:anywhere;font-weight:400;font-size:12px;margin-top:4px}
 #luoi:not(.n1) .canh{font-size:13px;padding:6px 10px;bottom:auto;top:calc(74px + env(safe-area-inset-top));left:6px;right:6px}
 @media (orientation:landscape){.n1 .canh{bottom:calc(92px + env(safe-area-inset-bottom))}}
 .tv .tieng,.tv .canh{display:none}
@@ -119,7 +119,7 @@ let appMic=null;
 function tatMicApp(){if(!appMic)return;clearInterval(appMic.hen);try{AND.micTat()}catch(e){}try{appMic.c.close()}catch(e){}appMic=null}
 async function micApp(n,boQua,muc){
   tatMicApp();for(const t of minh.getAudioTracks()){minh.removeTrack(t);t.stop()}
-  let j={};try{AND.micBat(boQua||'');for(let i=0;i<75;i++){await ngu(400);j=JSON.parse(AND.micTT()||'{}');if(xong||n.het||j.tt!=='tim')break}}catch(e){j={}}
+  let j={};try{AND.micBat(boQua||'');for(let i=0;i<130;i++){await ngu(400);j=JSON.parse(AND.micTT()||'{}');if(xong||n.het||j.tt!=='tim')break}}catch(e){j={}}
   if(j.nk)muc.push('app: '+j.nk);
   if(xong||n.het||j.tt!=='co'){try{AND.micTat()}catch(e){}return null}
   const L=window.AudioContext||window.webkitAudioContext;let c;try{c=new L({sampleRate:16000})}catch(e){c=new L()}
@@ -152,12 +152,13 @@ async function lamMic1(n){
   const md=navigator.mediaDevices,g=n.pc&&n.pc.getTransceivers().find(x=>x.receiver.track.kind==='audio');if(!md||!g)return;
   // Ban app tren tivi: tu 4.5 moi co ham xemMic. Chuoi trinh duyet cho biet doi Android va ten tivi, ke ca app cu.
   const cuApp=!(AND&&AND.xemMic),may=(/Android [^)]*/.exec(navigator.userAgent)||[''])[0].replace(/ Build.*|; wv/g,'').slice(0,50),muc=[];let cam=0,ds=[];
-  const ct=()=>{let x='';try{x=cuApp?may+', app bản cũ':may+' | '+AND.xemMic()}catch(e){}return(x+' | đo: '+(muc.join(', ')||'không mở được')).slice(0,300)};
+  const ct=()=>{let x='';try{x=cuApp?may+', app bản cũ':may+' | '+AND.xemMic()}catch(e){}return(x+' | đo: '+(muc.join(', ')||'không mở được')).slice(0,1100)};
   const bao1=k=>gui(n,{t:'mic',k,cam,cu:cuApp?1:0,ct:k==='tim'||k==='doi'?'':ct()}).catch(()=>{}),nghi=()=>xong||n.het;
   const mo1=async c=>(await md.getUserMedia({audio:c})).getAudioTracks()[0];
   const gan=async t=>{for(const x of minh.getAudioTracks())if(x!==t){minh.removeTrack(x);x.stop()}if(!minh.getAudioTracks().includes(t))minh.addTrack(t);await g.sender.replaceTrack(t);khongMic=false};
   let cu=minh.getAudioTracks()[0],m=cu?await doMuc(cu,2500):0;
-  if(m<0||nghi()||m>=IM&&!khongCam)return;
+  if(m<0){if(!(AND&&AND.micBat))return;muc.push('trang không đo được');m=0}
+  if(nghi()||m>=IM&&!khongCam)return;
   // Android 11 tro len: app tu chay ngam thi tivi chan micro, camera. Nho app hien len chop mat de tivi cho phep, roi do lai.
   let mo=false;try{mo=!!(AND&&AND.moQuyen&&AND.moQuyen())}catch(e){}
   if(!mo&&m>=IM)return;
@@ -202,7 +203,7 @@ const choIce=pc=>new Promise(r=>{if(pc.iceGatheringState==='complete')return r()
 async function xuLy(n,o){
   if(o.t==='bye')return hetNoi(n,false,TV?'Giáo viên đã kết thúc cuộc gọi.':'Tivi đã kết thúc cuộc gọi.');
   if(n.het||xong)return;
-  if(!TV&&o.t==='mic'){n.mic=o.k;n.chiTiet=String(o.ct||'').slice(0,300);n.appCu=!!o.cu;if(o.cam&&n.nocam){n.nocam=false;nhan(n,'')}return noiMic(n)}
+  if(!TV&&o.t==='mic'){n.mic=o.k;n.chiTiet=String(o.ct||'').slice(0,1100);n.appCu=!!o.cu;if(o.cam&&n.nocam){n.nocam=false;nhan(n,'')}return noiMic(n)}
   if(TV&&o.t==='domic')return doiMic(n);
   if(TV){
     if(o.t==='moi'&&!n.daOffer&&Date.now()-n.daSan>2500){n.daSan=Date.now();await gui(n,{t:'sansang'})}
@@ -226,13 +227,16 @@ async function xuLy(n,o){
   }}
 
 /* Dien thoai: thanh do tieng tu lop va ly do khi khong nghe duoc */
-const LY={tim:'Micro trên tivi đang im, tivi đang thử micro khác…',em:'Micro trên tivi có hoạt động, nhưng trong lớp đang yên lặng nên chưa có tiếng. Cần có người nói hoặc vỗ tay trong lớp để thử.',doi:'Đã mở được micro trên tivi, giờ nghe được lớp.',
-  im:'Không nghe được lớp: micro trên tivi không thu được chút tiếng nào. Bạn chụp khung này gửi người làm app.',
+const LY={tim:'Micro trên tivi đang im, tivi đang thử micro khác… (có thể mất tới 40 giây, trong lớp cứ nói to)',em:'Micro trên tivi có hoạt động, nhưng trong lớp đang yên lặng nên chưa có tiếng. Cần có người nói hoặc vỗ tay trong lớp để thử.',doi:'Đã mở được micro trên tivi, giờ nghe được lớp.',
+  im:'Không nghe được lớp: micro trên tivi không thu được chút tiếng nào. Trên tivi mở Nhắc lớp, bấm Thử micro để biết hỏng ở webcam hay ở tivi.',
   quyen:'Không nghe được lớp: tivi chưa cho app dùng micro. Trên tivi mở Nhắc lớp, bấm Cấp quyền camera và micro.',
   khong:'Không nghe được lớp: tivi không thấy micro nào. Kiểm tra webcam đã cắm chưa, có micro không.',
   ban:'Không nghe được lớp: micro trên tivi đang bị app khác dùng. Tắt app đó rồi gọi lại.',
   mang:'Không nhận được tiếng từ lớp, có thể do mạng yếu.',nho:'Có tiếng từ lớp gửi tới. Nếu không nghe thấy, bấm nút tăng âm lượng của điện thoại.'};
-function noiMic(n){if(!n.canh)return;let s=LY[n.mic]||'';if(n.mic==='im'&&n.appCu)s='Không nghe được lớp: app Nhắc lớp TRÊN TIVI còn là bản cũ nên bị tivi chặn micro. Trên tivi mở Nhắc lớp, bấm Kiểm tra cập nhật, cài bản 4.7 rồi gọi lại.';n.canh.textContent=s;if(n.chiTiet&&['im','quyen','khong','ban','em'].includes(n.mic)){const c=document.createElement('small');c.textContent='Tivi: '+n.chiTiet;n.canh.append(c)}n.canh.hidden=!s;clearTimeout(n.dongHo);
+function nutChep(n){const b=document.createElement('button');b.type='button';b.className='chep';b.textContent='Chép dòng lỗi này';
+  b.onclick=()=>{const t=document.createElement('textarea');t.value=n.ten+'\n'+LY[n.mic]+'\nTivi: '+n.chiTiet;t.style.cssText='position:fixed;left:0;top:0;opacity:0';document.body.append(t);t.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}t.remove();
+    b.textContent=ok?'Đã chép. Dán vào tin nhắn để gửi.':'Máy không cho chép, bạn chụp màn hình nhé.'};return b}
+function noiMic(n){if(!n.canh)return;let s=LY[n.mic]||'';if(n.mic==='im'&&n.appCu)s='Không nghe được lớp: app Nhắc lớp TRÊN TIVI còn là bản cũ nên bị tivi chặn micro. Trên tivi mở Nhắc lớp, bấm Kiểm tra cập nhật, cài bản 4.8 rồi gọi lại.';n.canh.textContent=s;if(n.chiTiet&&['im','quyen','khong','ban','em'].includes(n.mic)){const c=document.createElement('small');c.textContent='Tivi: '+n.chiTiet;n.canh.append(c);if(n.mic!=='em')n.canh.append(nutChep(n))}n.canh.hidden=!s;clearTimeout(n.dongHo);
   if(n.mic==='doi'||n.mic==='nho')n.dongHo=setTimeout(()=>{n.canh.hidden=true},9000)}
 async function theoDoi(n,pc){
   let goi=0,nl=0,co=0,lan=0,daNho=false;
