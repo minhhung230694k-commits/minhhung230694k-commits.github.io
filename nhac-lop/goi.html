@@ -267,7 +267,7 @@ const LY={tim:'Micro trên tivi đang im, tivi đang thử micro khác… (có t
   hinhtat:'Đã nghe được lớp khi TẮT hình. Webcam này không vừa quay hình vừa thu tiếng được trên tivi này. Muốn xem hình thì bấm Bật hình lớp (sẽ mất tiếng).',
   dahinh:'Đã tắt hình lớp và mở lại micro. Nhờ trong lớp nói to xem có nghe được không.',
   chon:'Đã đổi kiểu thu. Nhờ trong lớp nói to: nghe rõ thì cứ dùng, tivi sẽ nhớ. Vẫn xèo thì bấm Đổi micro lớp lần nữa.',
-  xeo:'Tivi có thu nhưng 15 giây nay chưa thấy giọng ai. Nếu trong lớp đang nói mà bạn chỉ nghe xèo, bấm Đổi micro lớp.',
+  xeo:'Tivi có thu nhưng 15 giây nay chưa thấy giọng ai. Nếu trong lớp đang nói: trên tivi mở Nhắc lớp, cập nhật bản 5.0, bấm Thử micro và cho phép app dùng webcam.',
   im:'Không nghe được lớp: micro trên tivi không thu được chút tiếng nào. Trên tivi mở Nhắc lớp, bấm Thử micro để biết hỏng ở webcam hay ở tivi.',
   quyen:'Không nghe được lớp: tivi chưa cho app dùng micro. Trên tivi mở Nhắc lớp, bấm Cấp quyền camera và micro.',
   khong:'Không nghe được lớp: tivi không thấy micro nào. Kiểm tra webcam đã cắm chưa, có micro không.',
@@ -276,7 +276,7 @@ const LY={tim:'Micro trên tivi đang im, tivi đang thử micro khác… (có t
 function nutChep(n){const b=document.createElement('button');b.type='button';b.className='chep';b.textContent='Chép dòng lỗi này';
   b.onclick=()=>{const t=document.createElement('textarea');t.value=n.ten+'\n'+LY[n.mic]+'\nTivi: '+n.chiTiet;t.style.cssText='position:fixed;left:0;top:0;opacity:0';document.body.append(t);t.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}t.remove();
     b.textContent=ok?'Đã chép. Dán vào tin nhắn để gửi.':'Máy không cho chép, bạn chụp màn hình nhé.'};return b}
-function noiMic(n){if(!n.canh)return;let s=LY[n.mic]||'';if(n.mic==='im'&&n.appCu)s='Không nghe được lớp: app Nhắc lớp TRÊN TIVI còn là bản cũ nên bị tivi chặn micro. Trên tivi mở Nhắc lớp, bấm Kiểm tra cập nhật, cài bản 4.9 rồi gọi lại.';if(s&&n.tenMic&&['doi','chon','xeo','em','hinhthap','dahinh'].includes(n.mic))s+=' Đang thu bằng: '+n.tenMic+'.';n.canh.textContent=s;if(n.chiTiet&&['im','quyen','khong','ban','em','xeo'].includes(n.mic)){const c=document.createElement('small');c.textContent='Tivi: '+n.chiTiet;n.canh.append(c);if(n.mic!=='em')n.canh.append(nutChep(n))}n.canh.hidden=!s;clearTimeout(n.dongHo);
+function noiMic(n){if(!n.canh)return;let s=LY[n.mic]||'';if(n.mic==='im'&&n.appCu)s='Không nghe được lớp: app Nhắc lớp TRÊN TIVI còn là bản cũ nên bị tivi chặn micro. Trên tivi mở Nhắc lớp, bấm Kiểm tra cập nhật, cài bản 5.0 rồi gọi lại.';if(s&&n.tenMic&&['doi','chon','xeo','em','hinhthap','dahinh'].includes(n.mic))s+=' Đang thu bằng: '+n.tenMic+'.';n.canh.textContent=s;if(n.chiTiet&&['im','quyen','khong','ban','em','xeo'].includes(n.mic)){const c=document.createElement('small');c.textContent='Tivi: '+n.chiTiet;n.canh.append(c);if(n.mic!=='em')n.canh.append(nutChep(n))}n.canh.hidden=!s;clearTimeout(n.dongHo);
   if(['doi','nho','chon','dahinh','hinhthap'].includes(n.mic))n.dongHo=setTimeout(()=>{n.canh.hidden=true},n.mic==='doi'||n.mic==='nho'?9000:15000)}
 async function theoDoi(n,pc){
   let goi=0,nl=0,co=0,lan=0,daNho=false;
